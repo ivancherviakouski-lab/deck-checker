@@ -284,6 +284,13 @@
   /* iPad: keep clear of the home indicator and rounded corners */
   #playmat { padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
   html, body { overscroll-behavior: none; }
+  #turn-badge { font-size: 11px; color: var(--accent-gold); border: 1px solid var(--border-glow); border-radius: 999px; padding: 2px 8px; }
+  .zoom-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+  .zoom-actions button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+  .zoom-actions button:disabled { opacity: 0.55; background: #334155; border-color: #64748b; }
+  #zoom { align-content: safe center; }
+  @media (orientation: portrait) { #zoom-img { max-height: 52vh; } }
+  @media (max-width: 860px) { .brand { font-size: 0; gap: 0; } #turn-badge { margin: 0 !important; } }
 </style>
 </head>
 <body>
@@ -291,11 +298,11 @@
 <div id="playmat">
   <!-- Top Bar -->
   <div id="topbar">
-    <div class="brand">✦ Community Deck Checker</div>
+    <div class="brand">✦ Community Deck Checker <span id="turn-badge">Turn 1</span></div>
     <div class="toolbar-group">
       <button class="primary" onclick="openModal('import-modal')">Import / Scan</button>
       <button class="gold" onclick="loadKrenkoPreset()">Load Krenko</button>
-      <button onclick="untapAndDraw()">Untap & Draw</button>
+      <button class="primary" onclick="untapAndDraw()">Pass Turn ⏭</button>
       <button onclick="declareCombat()">Declare Attack</button>
       <button onclick="openDeckCheck()">Check Legality</button>
       <button class="success" onclick="downloadSelf()">Save HTML</button>
@@ -423,8 +430,12 @@
   <div class="zoom-text">
     <div id="zoom-name" style="font-size:21px;font-weight:800;"></div>
     <div id="zoom-type" style="font-size:13px;font-weight:700;color:var(--accent);margin:4px 0 10px;"></div>
+    <div class="zoom-actions">
+      <button id="zoom-cast" class="success">Cast</button>
+      <button id="zoom-read" class="primary">🔊 Read card</button>
+      <button id="zoom-move">Move / Counters</button>
+    </div>
     <div id="zoom-oracle"></div>
-    <button id="zoom-move" style="margin-top:14px;padding:8px 14px;">Move / Counters</button>
     <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Tap anywhere to close</div>
   </div>
 </div>
@@ -548,6 +559,7 @@ const state = {
   life: 40,
   poison: 0,
   landPlayedThisTurn: false,
+  turn: 1,
   opponents: [{ id: 1, name: 'Opponent 1', life: 40, cmdDmg: 0 }],
   library: [],
   hand: [],
@@ -918,6 +930,7 @@ function downloadSelf() {
 /* Render Clean Buttonless Card Tile */
 
 function renderAll() {
+  $('turn-badge').textContent = `Turn ${state.turn}`;
   $('auto-tap-btn').textContent = `Auto-Tap: ${autoTap ? 'On' : 'Off'}`;
   $('auto-tap-btn').className = autoTap ? 'success' : '';
   document.getElementById('bf-count').textContent = state.battlefield.length;
@@ -977,6 +990,12 @@ window.addEventListener('DOMContentLoaded', () => {
   $('zoom').addEventListener('click', e => {
     if (!zoomArmed) return;
     zoomArmed = false;
+    if (e.target.id === 'zoom-read') return readCard();
+    if (e.target.id === 'zoom-cast' && zoomCard.mana_cost !== undefined) {
+      if (e.target.disabled) return;
+      closeZoom();
+      return zoomZone === 'command' ? castCommander() : playFromHand(zoomCard.uid);
+    }
     closeZoom();
     if (e.target.id === 'zoom-move') {
       closeModal('pile-modal');
@@ -1230,7 +1249,7 @@ async function importFromText() {
   state.library = [];
   for (const n of cards) state.library.push(makeInstance(state.cardCache[n.toLowerCase()] || cardData(n)));
   state.commander = makeInstance(state.cardCache[commander.toLowerCase()] || cardData(commander));
-  Object.assign(state, { commanderZone: 'command', commanderTax: 0, life: 40, poison: 0, landPlayedThisTurn: false,
+  Object.assign(state, { turn: 1, commanderZone: 'command', commanderTax: 0, life: 40, poison: 0, landPlayedThisTurn: false,
     hand: [], battlefield: [], lands: [], graveyard: [], exile: [], opponents: [1, 2, 3].map(makeOpponent) });
   shuffleLibrary(true);
   for (let i = 0; i < 7; i++) drawCard(true);
@@ -1313,12 +1332,16 @@ function costReduction(card) {
     + (goblin && c.name === 'Goblin Warchief' ? 1 : 0), 0);
 }
 
+function findPayment(card, extra) {
+  const parsed = parseCost(card.mana_cost);
+  parsed.generic = Math.max(0, parsed.generic + extra - costReduction(card));
+  return solvePayment(parsed, !autoTap);
+}
+
 // No mana, no cast. Returns false (and shakes the card) when it can't be paid for.
 function payFor(card, extra) {
   if (card.mana_cost === null) return true;   // cost unknown, so it can't be checked
-  const parsed = parseCost(card.mana_cost);
-  parsed.generic = Math.max(0, parsed.generic + extra - costReduction(card));
-  const taps = solvePayment(parsed, !autoTap);
+  const taps = findPayment(card, extra);
   if (!taps) {
     const el = card === state.commander ? $('cmd-box') : document.querySelector(`#hand-flow [data-uid="${card.uid}"]`);
     if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
@@ -1383,9 +1406,11 @@ function untapAndDraw() {
   state.battlefield.forEach(c => { if (c.name !== 'Mana Vault') c.tapped = false; c.attacking = false; c.sick = false; });
   state.lands.forEach(c => { c.tapped = false; });
   state.landPlayedThisTurn = false;
+  state.turn += 1;
+  const before = state.hand.length;
   drawCard(true);
   renderAll();
-  showToast('Untapped & drew 1 card');
+  showToast(state.hand.length > before ? `Turn ${state.turn}: drew ${state.hand[state.hand.length - 1].name}` : `Turn ${state.turn}: library is empty`);
 }
 
 /* ───────── Opponents ───────── */
@@ -1531,6 +1556,12 @@ function openZoom(press) {
   $('zoom-name').textContent = card.name;
   $('zoom-type').textContent = `${card.type_line} ${card.mana_cost || ''}`;
   $('zoom-oracle').textContent = card.oracle_text || 'Card text is not loaded yet.';
+  const castable = (zoomZone === 'hand' && !card.isLand) || (zoomZone === 'command' && card === state.commander);
+  const ok = castable && (card.mana_cost === null || !!findPayment(card, zoomZone === 'command' ? state.commanderTax : 0));
+  $('zoom-cast').style.display = castable ? '' : 'none';
+  $('zoom-cast').disabled = !ok;
+  $('zoom-cast').textContent = ok ? 'Cast' : 'Not enough mana';
+  $('zoom-read').textContent = '🔊 Read card';
   $('zoom').classList.add('open');
   if (!card.oracle_text) fetchCardData(card.name).then(d => {
     if (zoomCard !== card || !d.oracle_text) return;
@@ -1538,7 +1569,23 @@ function openZoom(press) {
     $('zoom-oracle').textContent = d.oracle_text;
   });
 }
-function closeZoom() { $('zoom').classList.remove('open'); }
+function closeZoom() { stopReading(); $('zoom').classList.remove('open'); }
+
+/* Read the zoomed card aloud with the device's own voice */
+function stopReading() { window.speechSynthesis?.cancel(); $('zoom-read').textContent = '🔊 Read card'; }
+function readCard() {
+  if (!window.speechSynthesis) { $('zoom-read').textContent = 'No voice on this device'; return; }
+  if (speechSynthesis.speaking) return stopReading();
+  const colors = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colorless' };
+  const text = `${zoomCard.name}. ${zoomCard.type_line}. ${zoomCard.oracle_text || ''}`
+    .replace(/\{T\}/g, 'tap ').replace(/\{([WUBRGC])\}/g, (m, c) => `${colors[c]} mana `)
+    .replace(/\{(\d+|X)\}/g, '$1 ').replace(/[{}]/g, '').replace(/\s*(—|\/\/)\s*/g, ', ').replace(/\s+([.,:])/g, '$1');
+  const voice = new SpeechSynthesisUtterance(text);
+  voice.lang = 'en-US';
+  voice.onend = () => { $('zoom-read').textContent = '🔊 Read card'; };
+  $('zoom-read').textContent = '⏹ Stop';
+  speechSynthesis.speak(voice);
+}
 
 function inspectCard(zone, uid) {
   const card = zone === 'command' ? state.commander : state[zone]?.find(c => c.uid === uid);
@@ -1580,7 +1627,7 @@ function createCardElement(card, zone, isModal) {
   link.onclick = inspect;
   art.onclick = () => {
     if (isModal) inspect();
-    else if (zone === 'hand') playFromHand(card.uid);
+    else if (zone === 'hand') { if (card.isLand) playFromHand(card.uid); else openZoom({ card, zone }); }
     else toggleCardTap(zone, card.uid);
   };
   unit.oncontextmenu = e => { e.preventDefault(); if (lastPointerType === 'mouse') inspect(); };
