@@ -234,7 +234,7 @@
 
   /* Cards, zoom, drag, opponents, touch */
   * { -webkit-user-select: none; -webkit-touch-callout: none; }
-  textarea, input { -webkit-user-select: text; user-select: text; }
+  textarea, input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   #playmat { grid-template-rows: 36px 1fr 132px 160px; height: 100dvh; width: 100%; }
   .card-unit { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; padding: 3px; background: #0f172a; border: 1px solid rgba(148,163,184,0.28); border-radius: 7px; }
   .card-unit.tapped { transform: rotate(90deg); margin: 0 16px; opacity: 0.9; }
@@ -444,7 +444,8 @@
       </div>
 
       <div id="tab-paste" class="tab-panel">
-        <p style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Paste a Moxfield, Archidekt or Arena export. Sideboard is skipped. <button onclick="pasteDeck()">📋 Paste</button></p>
+        <p style="font-size:11px;color:#94a3b8;margin-bottom:6px;">Paste a Moxfield, Archidekt or Arena export. Sideboard is skipped. </p>
+        <div style="display:flex;gap:8px;margin-bottom:8px;"><button style="flex:1;padding:10px;font-size:14px;" onclick="pasteDeck()">📋 Paste (replaces list)</button><button class="danger" style="flex:1;padding:10px;font-size:14px;" onclick="clearDeckBox()">🗑 Clear list</button></div><p style="margin:0;"></p>
         <textarea id="deck-textarea" rows="9" placeholder="1 Krenko, Mob Boss *CMDR*&#10;1 Sol Ring&#10;33 Mountain&#10;..."></textarea>
         <div style="display:flex;gap:8px;margin-top:8px;">
           <button class="primary" style="flex:1;padding:8px;" onclick="importFromText()">Load Real Cards onto Playmat</button>
@@ -1238,6 +1239,8 @@ async function importFromText() {
   renderAll();
   showToast(guessed ? `Loaded. Commander guessed: ${state.commander.name}` : `Loaded ${cards.length + 1} cards`);
 }
+
+function clearDeckBox() { const box = $('deck-textarea'); box.value = ''; box.focus(); }
 
 function loadKrenkoPreset() { $('deck-textarea').value = KRENKO_LIST; return importFromText(); }
 
