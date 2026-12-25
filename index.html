@@ -1,0 +1,2969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Deck Checker">
+<meta name="theme-color" content="#160f0a">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Community Deck Checker — Solo MTG Commander Playmat</title>
+<style>
+  :root {
+    --bg-deep: #140e09;
+    --panel-bg: rgba(36,25,16,0.94);
+    --border-glow: rgba(201,161,90,0.45);
+    --accent: #c9a15a;
+    --accent-gold: #fbbf24;
+    --danger: #f87171;
+    --success: #4ade80;
+    --text-main: #f4ead5;
+    --text-muted: #b7a58a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100vw; height: 100vh; overflow: hidden;
+    background: radial-gradient(circle at 35% 40%, #3a2716 0%, #211811 45%, #0d0906 100%);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  /* Subtle Nebula Playmat Texture */
+  #playmat {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    grid-template-rows: 36px 1fr 112px 92px;
+    gap: 6px; padding: 6px;
+    background:
+      radial-gradient(ellipse at 25% 30%, rgba(56, 189, 248, 0.14), transparent 55%),
+      radial-gradient(ellipse at 65% 55%, rgba(168, 85, 247, 0.14), transparent 55%),
+      radial-gradient(circle at 40% 45%, rgba(16, 185, 129, 0.09), transparent 50%),
+      #160f0a;
+  }
+
+  /* Top Compact Toolbar */
+  #topbar {
+    grid-column: 1 / -1; grid-row: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel-bg); border: 1px solid var(--border-glow);
+    border-radius: 8px; padding: 0 10px; gap: 6px;
+  }
+  .brand { font-weight: 800; font-size: 13px; letter-spacing: 0.4px; color: #f3e6c8; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .toolbar-group { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
+  button {
+    background: #33261b; color: #f8fafc; border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: 0.12s;
+  }
+  button:active { transform: scale(0.96); }
+  button.primary { background: #7a4f22; border-color: #c9a15a; }
+  button.gold { background: #b45309; border-color: #fbbf24; }
+  button.danger { background: #991b1b; border-color: #f87171; }
+  button.success { background: #15803d; border-color: #4ade80; }
+
+  /* Center Lotus Watermark */
+  #battlefield-zone {
+    grid-column: 1; grid-row: 2;
+    position: relative; border: 1px solid var(--border-glow); border-radius: 10px;
+    background: rgba(10, 15, 28, 0.55); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .lotus-watermark {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; pointer-events: none; opacity: 0.16;
+  }
+  .lotus-watermark svg { width: 150px; height: 150px; fill: #e2e8f0; }
+  .lotus-watermark span { font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-top: 4px; }
+  .zone-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 3px 8px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--text-muted); z-index: 2;
+    background: rgba(15, 23, 42, 0.65); border-bottom: 1px solid rgba(148,163,184,0.12);
+  }
+  .card-flow {
+    flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start;
+    gap: 8px; padding: 8px; overflow-y: auto; z-index: 2;
+  }
+
+  /* Lands Strip */
+  #lands-zone {
+    grid-column: 1; grid-row: 3;
+    position: relative; border: 1px solid var(--border-glow); border-radius: 10px;
+    background: rgba(10, 15, 28, 0.72); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .mana-bg-icons {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-around;
+    pointer-events: none; opacity: 0.12; font-size: 46px;
+  }
+  #lands-flow {
+    flex: 1; display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+    overflow-x: auto; overflow-y: hidden; z-index: 2;
+  }
+
+  /* Hand Strip */
+  #hand-zone {
+    grid-column: 1; grid-row: 4;
+    border: 1px solid rgba(201,161,90,0.55); border-radius: 10px;
+    background: rgba(15, 23, 42, 0.9); display: flex; flex-direction: column; overflow: hidden;
+  }
+  #hand-flow {
+    flex: 1; display: flex; align-items: center; gap: 6px; padding: 3px 8px;
+    overflow-x: auto; overflow-y: hidden;
+  }
+
+  /* Right Sidebar (Playmat Right Column) */
+  #right-col {
+    grid-column: 2; grid-row: 2 / 5;
+    display: grid;
+    grid-template-rows: 42px 92px 1fr 78px 66px;
+    gap: 5px;
+  }
+  .side-box {
+    background: var(--panel-bg); border: 1px solid var(--border-glow);
+    border-radius: 8px; padding: 5px 7px; display: flex; flex-direction: column;
+    justify-content: space-between; position: relative; overflow: hidden;
+  }
+  .side-title {
+    font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Compact Commander & Tax */
+  .tax-row { display: flex; align-items: center; justify-content: space-between; }
+  .tax-val { font-size: 14px; font-weight: 800; color: var(--accent-gold); }
+  .cmd-slot { display: flex; align-items: center; gap: 6px; flex: 1; margin-top: 2px; }
+  .cmd-thumb {
+    width: 44px; height: 61px; border-radius: 4px; object-fit: cover;
+    border: 1px solid var(--accent-gold); background: #33261b; flex-shrink: 0; cursor: pointer;
+  }
+  .cmd-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .cmd-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Life & Opponent Box */
+  .life-main {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(70,50,30,0.7); border-radius: 6px; padding: 4px 6px;
+  }
+  .life-num { font-size: 24px; font-weight: 900; color: #4ade80; cursor: pointer; line-height: 1; }
+  .life-btns { display: flex; gap: 3px; }
+  .life-btns button { padding: 3px 6px; font-size: 11px; }
+  .poison-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .opp-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; margin-top: 3px; }
+  .opp-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(25,17,10,0.8); padding: 3px 6px; border-radius: 5px; font-size: 11px;
+  }
+
+  /* Library & Graveyard/Exile */
+  .pile-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .pile-btn {
+    background: rgba(70,50,30,0.85); border: 1px solid var(--border-glow);
+    border-radius: 8px; padding: 6px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer;
+  }
+  .pile-btn strong { font-size: 15px; color: #f3e6c8; }
+  .pile-btn span { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+
+  /* Clean Buttonless Card Tiles */
+  .mtg-card {
+    position: relative; width: 68px; height: 95px; border-radius: 5px;
+    overflow: hidden; cursor: pointer; flex-shrink: 0;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.65); border: 1px solid rgba(255,255,255,0.18);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    background: #1d150e;
+  }
+  #lands-flow .mtg-card, #hand-flow .mtg-card { width: 54px; height: 75px; }
+  .mtg-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .mtg-card.tapped { transform: rotate(90deg); margin: 0 12px; opacity: 0.88; }
+  .mtg-card.attacking { box-shadow: 0 0 0 2px #f87171, 0 0 12px rgba(248,113,113,0.7); }
+  .mtg-card.sick::after {
+    content: "ZZZ"; position: absolute; top: 2px; right: 2px;
+    background: rgba(15,23,42,0.85); color: #fbbf24; font-size: 8px;
+    font-weight: 800; padding: 1px 3px; border-radius: 3px;
+  }
+  .counter-pill {
+    position: absolute; bottom: 2px; right: 2px; background: rgba(122,79,34,0.95);
+    color: #fff; font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
+  }
+  .card-fallback-label {
+    position: absolute; inset: 0; padding: 4px; font-size: 9px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: linear-gradient(145deg, #33261b, #211811); color: #e2e8f0;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(10,7,4,0.82);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #211811; border: 1px solid var(--accent); border-radius: 12px;
+    width: 100%; max-width: 680px; max-height: 88vh; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+  }
+  .modal-head {
+    padding: 10px 14px; background: #33261b; display: flex; justify-content: space-between;
+    align-items: center; font-weight: 800; font-size: 14px;
+  }
+  .modal-body { padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  textarea, input[type="text"] {
+    width: 100%; background: #140e09; color: #f8fafc; border: 1px solid #5a4630;
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; font-family: inherit;
+  }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid #33261b; padding-bottom: 6px; }
+  .tab-btn.active { background: #7a4f22; border-color: #c9a15a; }
+
+  /* Card Inspector & Big Life View */
+  .inspect-layout { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .inspect-img { width: 210px; border-radius: 10px; border: 1px solid #6b5438; }
+  .inspect-actions { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+  .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .big-life-display { font-size: 76px; font-weight: 900; text-align: center; color: #4ade80; padding: 10px 0; }
+  .big-life-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .big-life-grid button { padding: 14px; font-size: 16px; }
+
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: rgba(30,21,13,0.96); border: 1px solid var(--accent);
+    color: #f8fafc; padding: 6px 14px; border-radius: 20px; font-size: 12px;
+    font-weight: 600; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Cards, zoom, drag, opponents, touch */
+  * { -webkit-user-select: none; -webkit-touch-callout: none; }
+  textarea, input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  #playmat { grid-template-rows: 36px 1fr 132px 160px; height: 100dvh; width: 100%; }
+  .card-unit { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; padding: 3px; background: #211811; border: 1px solid rgba(148,163,184,0.28); border-radius: 7px; }
+  .card-unit.tapped { transform: rotate(90deg); margin: 0 16px; opacity: 0.9; }
+  .card-unit.attacking { box-shadow: 0 0 0 2px #f87171, 0 0 12px rgba(248,113,113,0.7); }
+  #lands-flow .mtg-card { width: 54px; height: 75px; }
+  #hand-flow .mtg-card { width: 74px; height: 103px; }
+  .mtg-card img { position: relative; -webkit-user-drag: none; }
+  .mtg-card.sick::after, .counter-pill { z-index: 2; }
+  .card-caption { width: 100%; max-width: 74px; font-size: 9px; font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  #lands-flow .card-caption { max-width: 54px; }
+  .card-inspect-link { width: 100%; font-size: 8.5px; text-align: center; color: #b7a58a; background: rgba(70,50,30,0.85); border-radius: 4px; padding: 1px; margin-top: 2px; cursor: pointer; }
+  #cmd-img { -webkit-user-drag: none; touch-action: none; }
+  .mtg-card { touch-action: none; }
+  button, .opp-name, .card-inspect-link { touch-action: manipulation; }
+  .drag-ghost { position: fixed; z-index: 80; pointer-events: none; transform: translate(-50%,-60%) scale(1.12) rotate(3deg); box-shadow: 0 16px 34px rgba(0,0,0,0.8); }
+  .drag-source { opacity: 0.35; }
+  .drop-hover { border-color: var(--accent) !important; box-shadow: inset 0 0 0 2px var(--accent); }
+  #zoom { position: fixed; inset: 0; z-index: 90; display: none; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 20px; padding: 16px; background: rgba(10,7,4,0.94); overflow-y: auto; }
+  #zoom.open { display: flex; }
+  #zoom-img { height: min(80vh, 620px); max-width: 90vw; object-fit: contain; border-radius: 4.5% / 3.3%; }
+  .zoom-text { max-width: 340px; font-size: 16px; line-height: 1.5; white-space: pre-line; text-align: center; }
+  @media (orientation: portrait) { #zoom-img { height: auto; max-height: 60vh; width: min(70vw, 440px); } }
+  .opp-item { flex-shrink: 0; gap: 4px; }
+  .opp-item.out { opacity: 0.55; outline: 1px solid var(--danger); }
+  .opp-name { flex: 1; min-width: 0; cursor: pointer; }
+  .opp-name small { display: block; color: var(--accent-gold); font-size: 9.5px; }
+  .opp-btns { display: flex; gap: 3px; }
+  .opp-btns button { min-width: 26px; padding: 3px; }
+  .opp-edit { display: flex; align-items: center; gap: 6px; }
+  .opp-edit span { flex: 1; font-size: 13px; font-weight: 700; }
+  .opp-edit button { min-width: 38px; min-height: 36px; }
+  .opp-edit strong { min-width: 32px; text-align: center; }
+  .nope { animation: nope 0.35s; outline: 2px solid var(--danger); animation-fill-mode: none; }
+  .nope:not(:hover) { outline-color: transparent; transition: outline-color 0.8s 0.3s; }
+  @keyframes nope { 20% { translate: -6px 0; box-shadow: 0 0 0 2px var(--danger); } 50% { translate: 6px 0; box-shadow: 0 0 0 2px var(--danger); } 80% { translate: -4px 0; box-shadow: 0 0 0 2px var(--danger); } }
+  .toast { z-index: 95; }
+  .toast.show { pointer-events: auto; }
+  .toast button { margin-left: 10px; }
+  #img-warning { display: none; position: fixed; left: 50%; top: 44px; transform: translateX(-50%); z-index: 40; width: max-content; max-width: 92vw; padding: 6px 12px; font-size: 12px; font-weight: 700; background: #78350f; border: 1px solid var(--accent-gold); border-radius: 8px; cursor: pointer; }
+  #img-warning.show { display: block; }
+  @media (pointer: coarse) {
+    #playmat { grid-template-rows: 44px 1fr 140px 170px; }
+    #topbar button { min-height: 34px; }
+    .opp-btns button { min-width: 30px; min-height: 30px; }
+    textarea, input[type="text"] { font-size: 16px; }
+  }
+  /* iPad: keep clear of the home indicator and rounded corners */
+  #playmat { padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+  html, body { overscroll-behavior: none; }
+  #turn-badge { font-size: 11px; color: var(--accent-gold); border: 1px solid var(--border-glow); border-radius: 999px; padding: 2px 8px; }
+  .zoom-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+  .zoom-actions button { min-height: 44px; padding: 8px 16px; font-size: 15px; }
+  .zoom-actions button:disabled { opacity: 0.55; background: #5a4630; border-color: #64748b; }
+  #zoom { align-content: safe center; }
+  @media (orientation: portrait) { #zoom-img { max-height: 52vh; } }
+  @media (max-width: 860px) { .brand { font-size: 0; gap: 0; } #turn-badge { margin: 0 !important; } }
+  /* Card size (independent of the rest of the interface) */
+  :root { --card: 84px; --card-h: calc(var(--card) * 117 / 84); }
+  #playmat { grid-template-rows: minmax(36px, auto) minmax(110px, 1fr) auto auto; }
+  #battlefield-flow .mtg-card, #lands-flow .mtg-card, #hand-flow .mtg-card, #pile-cards-grid .mtg-card { width: var(--card); height: var(--card-h); }
+  #lands-flow, #hand-flow { min-height: calc(var(--card-h) + 16px); }
+  .card-unit { position: relative; padding: 2px; }
+  .card-caption { display: none; }
+  .card-inspect-link { position: absolute; top: 3px; left: 3px; z-index: 4; width: 24px; height: 24px; margin: 0; padding: 0; border-radius: 50%; font-size: 15px; line-height: 21px; color: #fff; background: rgba(10,7,4,0.75); }
+  .card-unit.tapped { margin: 0 calc(var(--card) * 0.2); }
+  .card-fallback-label { font-size: max(11px, calc(var(--card) * 0.12)); }
+  .card-flow, #lands-flow, #hand-flow { gap: 10px; }
+  #battlefield-flow { row-gap: 14px; }
+  /* Library search */
+  #right-col { grid-template-rows: 42px 92px minmax(0, 1fr) auto auto; }
+  .lib-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+  .lib-btns button { min-height: 32px; }
+  .search-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 180px; }
+  .search-bar button { min-width: 64px; min-height: 40px; }
+  #search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .search-card { position: relative; aspect-ratio: 5 / 7; padding: 0; overflow: hidden; white-space: normal; border-radius: 9px; }
+  .search-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .search-name { display: block; padding: 8px; font-size: 14px; }
+  .search-card b { position: absolute; right: 6px; bottom: 6px; background: #7a4f22; border-radius: 6px; padding: 2px 8px; font-size: 14px; }
+  .voice-row { display: block; margin-top: 12px; font-size: 13px; color: var(--text-muted); }
+  .voice-row select { font-size: 16px; max-width: 230px; margin-left: 6px; padding: 6px; background: #33261b; color: #f8fafc; border-radius: 6px; }
+  /* Smaller life & opponents panel */
+  #playmat.compact { grid-template-columns: minmax(0, 1fr) 132px; }
+  .compact .side-box { padding: 4px; }
+  .compact .tax-row > .side-title, .compact .side-title > span:first-child, .compact #expand-life, .compact .cmd-name, .compact .opp-btns, .compact #cmd-zone-status { display: none; }
+  .compact .tax-row { justify-content: center; }
+  .compact .side-title { justify-content: center; }
+  .compact .life-main { flex-direction: column; gap: 4px; padding: 4px 0; }
+  .compact .life-btns { gap: 2px; }
+  .compact .life-btns button { width: 27px; padding: 3px 0; }
+  .compact .poison-row { flex-wrap: wrap; justify-content: center; gap: 3px; }
+  .compact .cmd-thumb { width: 34px; height: 48px; }
+  .compact .cmd-info button { font-size: 9px; white-space: normal; }
+  .compact .opp-name { padding: 6px 0; text-align: center; }
+  .compact .lib-btns button { font-size: 10px; padding: 2px; }
+  .compact .pile-btn { padding: 4px 1px; }
+  .compact .pile-btn span { font-size: 8px; }
+  /* Life display size and hiding */
+  #right-col { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  #right-col > * { flex-shrink: 0; }
+  #life-box { flex: 1 1 0; min-height: 140px; overflow-y: auto; justify-content: flex-start; --me: 1; }
+  #life-box .life-main { flex-wrap: wrap; justify-content: center; gap: 4px; flex-shrink: 0; }
+  #life-box .life-num { font-size: calc(30px * var(--me)); }
+  #life-box .life-btns button { font-size: calc(11px * var(--me)); min-height: calc(28px * var(--me)); min-width: calc(30px * var(--me)); }
+  .opp-list { flex: none; overflow: visible; }
+  .opp-item { flex-wrap: wrap; font-size: calc(12px * var(--s, 1)); }
+  .opp-item strong { font-size: 1.35em; }
+  .opp-item .opp-btns button { font-size: calc(12px * var(--s, 1)); min-width: calc(30px * var(--s, 1)); min-height: calc(28px * var(--s, 1)); }
+  .slider-row { display: flex; align-items: center; gap: 10px; font-size: 14px; min-height: 40px; }
+  .slider-row span:first-child { width: 120px; flex-shrink: 0; }
+  .slider-row input { flex: 1; }
+  .slider-row output { width: 48px; text-align: right; }
+  /* Table feel: felt cloth, wood rail, quiet motion */
+  #playmat { background: radial-gradient(ellipse at 50% 42%, rgba(255,244,214,0.10), transparent 62%), #24170f; }
+  #battlefield-zone, #lands-zone, #hand-zone {
+    background-color: #173529; border-color: rgba(214,180,120,0.35);
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 4px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.06) 0 2px, transparent 2px 4px), radial-gradient(ellipse at 50% 40%, rgba(255,240,200,0.09), transparent 70%);
+    box-shadow: inset 0 0 34px rgba(0,0,0,0.55); }
+  #hand-zone { background-color: #1b2a25; }
+  .zone-header { color: #d9ccb0; background: rgba(0,0,0,0.28); }
+  .card-unit { background: transparent; border-color: transparent; transition: filter .15s, translate .15s; }
+  .mtg-card { border-radius: 6px; box-shadow: 0 1px 1px rgba(0,0,0,.6), 0 5px 10px rgba(0,0,0,.45); }
+  .card-unit:active { translate: 0 -5px; filter: brightness(1.08); }
+  @media (hover: hover) { .card-unit:hover { translate: 0 -3px; } }
+  .life-float { position: fixed; z-index: 96; pointer-events: none; font-weight: 900; font-size: 26px; text-shadow: 0 2px 6px #000; animation: floatup 1.3s ease-out forwards; }
+  @keyframes floatup { to { translate: 0 -34px; opacity: 0; } }
+  .facedown img { filter: brightness(0.28) saturate(0.4); }
+  .facedown::before { content: "Face down"; position: absolute; left: 0; right: 0; top: 36%; z-index: 2; text-align: center; font-size: 11px; font-weight: 800; color: #e9d5ff; }
+  .facedown .card-fallback-label { background: repeating-linear-gradient(45deg,#3b1d0e 0 6px,#2a1409 6px 12px); align-items: flex-end; }
+  #combo-bar { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 8px 0; z-index: 3; }
+  #combo-bar:empty { display: none; }
+  #combo-bar button { min-height: 34px; display: flex; align-items: center; gap: 6px; }
+  #combo-bar img { width: 24px; height: 33px; border-radius: 2px; }
+  .atk-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .atk-row span { flex: 1; font-weight: 700; }
+  .atk-row select { font-size: 16px; padding: 8px; background: #33261b; color: #fff; border-radius: 6px; max-width: 55%; }
+  .search-hint { font-size: 13px; color: var(--accent-gold); font-weight: 700; }
+  .take.suggested { outline: 3px solid #fde047; order: -1; }
+  @media (prefers-reduced-motion: reduce) { .life-float { animation-duration: .01s; } .card-unit { transition: none; } }
+  /* Combo piles and questions */
+  .stack { display: grid; position: relative; flex-shrink: 0; align-self: flex-start; padding-right: 4px; }
+  .stack > .card-unit { grid-area: 1 / 1; align-self: start; margin-top: calc(var(--i) * 26px); box-shadow: 0 -3px 8px rgba(0,0,0,0.6); }
+  .stack > .card-unit.tapped { transform: none; margin: calc(var(--i) * 26px) 0 0; opacity: 0.6; }
+  .stack-badge { position: absolute; right: 0; top: -4px; z-index: 5; background: #f59e0b; color: #1d150e; font-size: 9px; font-weight: 800; border-radius: 5px; padding: 1px 5px; pointer-events: none; }
+  .animated-pill { position: absolute; right: 3px; bottom: 3px; z-index: 3; background: #7c3aed; color: #fff; font-size: 12px; font-weight: 800; border-radius: 5px; padding: 1px 6px; }
+  #ask-body { font-size: 14px; line-height: 1.4; white-space: pre-line; }
+  #ask-buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  #ask-buttons button, button.big { min-height: 46px; font-size: 15px; }
+  button.big { width: 100%; }
+  .stepper { display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .stepper button { min-width: 48px; min-height: 42px; font-size: 15px; }
+  .stepper strong { min-width: 56px; text-align: center; font-size: 30px; }
+  .combo-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  #combo-result p { font-weight: 800; margin: 10px 0; }
+  #combo-result p.good { color: #4ade80; }
+  #combo-result p.bad { color: #fbbf24; }
+  .loop-title { font-size: 12px; font-weight: 800; color: var(--text-muted); margin: 10px 0 6px; }
+  .loop-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+  .loop-row input { width: 90px; font-size: 16px; padding: 6px; }
+  .loop-run, .deck-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .loop-run button, .deck-row button { min-height: 40px; }
+  .loop-run button, .deck-row button:first-child { flex: 1; }
+  .orb-sun::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%233b2a12%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.500%22%20fill%3D%22%23efe3b8%22%20stroke%3D%22%232a1c0c%22/%3E%3Cg%20transform%3D%22translate%282.400%202.400%29%20scale%28.8%29%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22/%3E%3Cpath%20d%3D%22M12%203v4M12%2017v4M3%2012h4M17%2012h4M6%206l3%203M15%2015l3%203M18%206l-3%203M9%2015l-3%203%22%20stroke%3D%22%233b2a12%22%20stroke-width%3D%221.8%22%20fill%3D%22none%22/%3E%3C/g%3E%3C/svg%3E") center / contain; }
+  .orb-drop::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%233b2a12%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.500%22%20fill%3D%22%238fb8cc%22%20stroke%3D%22%232a1c0c%22/%3E%3Cg%20transform%3D%22translate%282.400%202.400%29%20scale%28.8%29%22%3E%3Cpath%20d%3D%22M12%204c3%205%206%207.500%206%2011a6%206%200%200%201-12%200c0-3.500%203-6%206-11z%22/%3E%3C/g%3E%3C/svg%3E") center / contain; }
+  .orb-skull::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%233b2a12%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.500%22%20fill%3D%22%23a89c90%22%20stroke%3D%22%232a1c0c%22/%3E%3Cg%20transform%3D%22translate%282.400%202.400%29%20scale%28.8%29%22%3E%3Cpath%20d%3D%22M12%204a7%207%200%200%200-4%2012.700V20h8v-3.300A7%207%200%200%200%2012%204zM9.500%2010.500a1.800%201.800%200%201%201%200%203.600%201.800%201.800%200%200%201%200-3.600zm5%200a1.800%201.800%200%201%201%200%203.600%201.800%201.800%200%200%201%200-3.600z%22%20fill-rule%3D%22evenodd%22/%3E%3C/g%3E%3C/svg%3E") center / contain; }
+  .orb-flame::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%233b2a12%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.500%22%20fill%3D%22%23dd8a5f%22%20stroke%3D%22%232a1c0c%22/%3E%3Cg%20transform%3D%22translate%282.400%202.400%29%20scale%28.8%29%22%3E%3Cpath%20d%3D%22M13%203c1%205%206%206%205%2012a6%206%200%200%201-12%200c0-3%202-4%202-6%202%201%202%203%202%203s4-3%203-9z%22/%3E%3C/g%3E%3C/svg%3E") center / contain; }
+  .orb-leaf::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -3px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22%233b2a12%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211.500%22%20fill%3D%22%239dbb7c%22%20stroke%3D%22%232a1c0c%22/%3E%3Cg%20transform%3D%22translate%282.400%202.400%29%20scale%28.8%29%22%3E%3Cpath%20d%3D%22M5%2019C4%2010%2010%204%2020%204c0%2010-6%2016-15%2015zM5%2019l9-9%22%20stroke%3D%22%233b2a12%22%20stroke-width%3D%221.200%22/%3E%3C/g%3E%3C/svg%3E") center / contain; }
+  .kw-pill { position: absolute; left: 3px; right: 3px; bottom: 26px; z-index: 3; background: rgba(10,7,4,.85); color: #fde68a; font-size: 10px; font-weight: 800; text-align: center; border-radius: 4px; pointer-events: none; }
+  .token-form input { margin-bottom: 8px; }
+  .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .pick-grid .search-card { display: block; width: 100%; }
+  #ask-buttons .pick-grid button.zoom-pick { display: block; width: 100%; min-height: 36px; margin-top: 4px; font-size: 13px; }
+  .steal-photo { max-width: 160px; border-radius: 8px; display: block; margin: 8px 0; }
+  /* Old-table trim */
+  #playmat { background: radial-gradient(ellipse at 50% 42%, rgba(255,226,170,0.10), transparent 62%), repeating-linear-gradient(90deg, #2b1b0f 0 46px, #25170c 46px 49px, #301f11 49px 97px); }
+  #topbar, .side-box, .pile-btn { border: 1px solid #8a6a38; box-shadow: inset 0 0 0 1px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.45); background: linear-gradient(160deg, #3a2a1b, #20160e); }
+  .brand, .side-title, .modal-head { font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  button { background: linear-gradient(#4a3624, #2c2015); border-color: #8a6a38; color: #f4ead5; }
+  button.primary { background: linear-gradient(#8a5c2a, #5c3a18); border-color: #d8b26a; }
+  button.gold { background: linear-gradient(#a9772c, #6e4a17); border-color: #ecc877; }
+  button.success { background: linear-gradient(#4d6b38, #2f4522); border-color: #9dbb7c; }
+  button.danger { background: linear-gradient(#8c3524, #5d2015); border-color: #dd8a5f; }
+  .modal-card { border-color: #c9a15a; }
+  #life-close { min-width: 30px; min-height: 26px; }
+  .pile-btn { position: relative; overflow: hidden; min-height: 92px; }
+  .pile-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .6; pointer-events: none; }
+  .pile-btn strong, .pile-btn span { position: relative; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+  #pile-cards-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  #ask-buttons button.pic { display: flex; align-items: center; gap: 10px; text-align: left; white-space: normal; }
+  #ask-buttons button.pic img { width: 60px; height: 84px; border-radius: 4px; object-fit: cover; }
+  #side-close { min-height: 34px; }
+  #side-open { display: none; min-height: 40px; }
+  body.hide-side #playmat, body.hide-side #playmat.compact { grid-template-columns: minmax(0, 1fr) 36px; }
+  body.hide-side #right-col > :not(#side-open) { display: none; }
+  body.hide-side #side-open { display: block; flex: 1; padding: 0; writing-mode: vertical-rl; }
+  @media (max-width: 1100px) { .brand { font-size: 0; gap: 0; } #turn-badge { margin: 0 !important; } }
+</style>
+</head>
+<body>
+
+<div id="playmat">
+  <!-- Top Bar -->
+  <div id="topbar">
+    <div class="toolbar-group">
+      <div class="brand">✦ Community Deck Checker <span id="turn-badge">Turn 1</span></div>
+      <button id="pool-btn" onclick="chooseMana()">Mana: 0</button>
+      <button class="primary orb-sun" onclick="untapAndDraw()">New Turn</button>
+    </div>
+    <div class="toolbar-group">
+      <button class="primary" onclick="openModal('import-modal')">Decks</button>
+      <button onclick="openTable()">⚙ Table</button>
+    </div>
+  </div>
+
+  <!-- Battlefield -->
+  <div id="battlefield-zone">
+    <div class="lotus-watermark">
+      <svg viewBox="0 0 100 100"><path d="M50 12 C42 28 38 44 50 62 C62 44 58 28 50 12 Z M28 24 C25 40 30 54 46 64 C40 48 35 35 28 24 Z M72 24 C65 35 60 48 54 64 C70 54 75 40 72 24 Z M12 45 C18 60 30 68 46 68 C34 58 22 50 12 45 Z M88 45 C78 50 66 58 54 68 C70 68 82 60 88 45 Z M24 76 L76 76 L68 84 L32 84 Z"/></svg>
+      <span>COMMUNITY DECK CHECKER</span>
+    </div>
+    <div class="zone-header">
+      <span>Battlefield (<span id="bf-count">0</span>)</span>
+      <span>Tap card: Tap/Untap • Hold: Zoom • Drag: Move &nbsp;<button class="gold" style="padding:4px 10px;" onclick="tokenMaker()">+ Token</button></span>
+    </div>
+    <div id="combo-bar"></div>
+    <div class="card-flow" id="battlefield-flow"></div>
+  </div>
+
+  <!-- Lands Strip -->
+  <div id="lands-zone">
+    <div class="mana-bg-icons"><svg width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b2a12"><circle cx="12" cy="12" r="11.500" fill="#efe3b8" stroke="#2a1c0c"/><g transform="translate(2.400 2.400) scale(.8)"><circle cx="12" cy="12" r="4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3" stroke="#3b2a12" stroke-width="1.8" fill="none"/></g></svg><svg width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b2a12"><circle cx="12" cy="12" r="11.500" fill="#8fb8cc" stroke="#2a1c0c"/><g transform="translate(2.400 2.400) scale(.8)"><path d="M12 4c3 5 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 3-6 6-11z"/></g></svg><svg width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b2a12"><circle cx="12" cy="12" r="11.500" fill="#a89c90" stroke="#2a1c0c"/><g transform="translate(2.400 2.400) scale(.8)"><path d="M12 4a7 7 0 0 0-4 12.700V20h8v-3.300A7 7 0 0 0 12 4zM9.500 10.500a1.800 1.800 0 1 1 0 3.600 1.800 1.800 0 0 1 0-3.600zm5 0a1.800 1.800 0 1 1 0 3.600 1.800 1.800 0 0 1 0-3.600z" fill-rule="evenodd"/></g></svg><svg width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b2a12"><circle cx="12" cy="12" r="11.500" fill="#dd8a5f" stroke="#2a1c0c"/><g transform="translate(2.400 2.400) scale(.8)"><path d="M13 3c1 5 6 6 5 12a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 2 3 2 3s4-3 3-9z"/></g></svg><svg width="54" height="54" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b2a12"><circle cx="12" cy="12" r="11.500" fill="#9dbb7c" stroke="#2a1c0c"/><g transform="translate(2.400 2.400) scale(.8)"><path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15zM5 19l9-9" stroke="#3b2a12" stroke-width="1.200"/></g></svg></div>
+    <div class="zone-header">
+      <span>Lands &amp; Mana (<span id="lands-count">0</span>) • Drop: <span id="land-drop-status">Available</span></span>
+      <div><button id="life-pay-btn" style="display:none;padding:1px 6px;font-size:9px;" onclick="lifeFirst=!lifeFirst;renderAll()"></button> <button id="auto-tap-btn" style="padding:1px 6px;font-size:9px;" onclick="toggleAutoTap()">Auto-Tap: On</button> <button style="padding:1px 6px;font-size:9px;" onclick="resetDrop()">Reset Drop</button> <button style="padding:1px 6px;font-size:9px;" onclick="tapAllLands()">Tap All Lands</button></div>
+    </div>
+    <div id="lands-flow"></div>
+  </div>
+
+  <!-- Hand Strip -->
+  <div id="hand-zone">
+    <div class="zone-header">
+      <span>Hand (<span id="hand-count">0</span>) • Tap card to Cast</span>
+      <div><button id="gem-btn" class="gold" style="display:none;padding:4px 10px;font-size:11px;" onclick="startGemstone()">Begin with Gemstone Caverns</button> <button style="padding:1px 6px;font-size:9px;" onclick="drawCard();renderAll()">Draw 1</button> <button style="padding:1px 9px;font-size:11px;" onclick="setPref('card', prefs.card - 8)">Cards −</button> <button style="padding:1px 9px;font-size:11px;" onclick="setPref('card', prefs.card + 8)">Cards +</button> <button style="padding:1px 6px;font-size:9px;" onclick="mulliganHand()">Mulligan</button></div>
+    </div>
+    <div id="hand-flow"></div>
+  </div>
+
+  <!-- Right Sidebar -->
+  <div id="right-col">
+    <button id="side-open" onclick="setPref('hideSide', false)">‹ Open menu</button>
+    <button id="side-close" onclick="setPref('hideSide', true)">Close menu ✕</button>
+    <!-- Commander Tax -->
+    <div class="side-box">
+      <div class="tax-row">
+        <span class="side-title">Commander Tax</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button style="padding:1px 6px;" onclick="adjustTax(-2)">-2</button>
+          <span class="tax-val" id="tax-val">+0</span>
+          <button style="padding:1px 6px;" onclick="adjustTax(2)">+2</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Command Zone -->
+    <div class="side-box" id="cmd-box">
+      <div class="side-title"><span>Command Zone</span><span id="cmd-zone-status">In Zone</span></div>
+      <div class="cmd-slot">
+        <img id="cmd-img" class="cmd-thumb" src="" alt="" onclick="inspectCommander()">
+        <div class="cmd-info">
+          <div class="cmd-name" id="cmd-name">No Commander</div>
+          <button class="gold" style="width:100%;padding:4px;" onclick="castCommander()">Cast Commander</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Life Total & Opponents -->
+    <div class="side-box" id="life-box">
+      <div class="side-title">
+        <span>Life & Opponents</span>
+        <span><button id="panel-btn" style="padding:1px 6px;font-size:9px;" onclick="togglePanel()">Smaller ⇥</button> <button id="expand-life" style="padding:1px 6px;font-size:9px;" onclick="openBigLife()">Expand Life</button></span>
+      </div>
+      <div class="life-main">
+        <div class="life-num" id="my-life" onclick="openBigLife()">40</div>
+        <div class="life-btns">
+          <button class="danger" onclick="changeLife(-5)">-5</button>
+          <button class="danger" onclick="changeLife(-1)">-1</button>
+          <button class="success" onclick="changeLife(1)">+1</button>
+          <button class="success" onclick="changeLife(5)">+5</button>
+        </div>
+      </div>
+      <div class="poison-row">
+        <span>Poison: <strong id="poison-val" style="color:#a3e635;">0</strong>/10</span>
+        <div>
+          <button style="padding:1px 6px;" onclick="changePoison(-1)">-</button>
+          <button style="padding:1px 6px;" onclick="changePoison(1)">+</button>
+          <button style="padding:1px 6px;" onclick="addOpponent()">+Opp</button>
+        </div>
+      </div>
+      <div class="opp-list" id="opp-list"></div>
+    </div>
+
+    <!-- Library -->
+    <div class="side-box">
+      <div class="side-title"><span>Library (<span id="lib-count">0</span>)</span><span id="top-card-hint"></span></div>
+      <div class="lib-btns">
+        <button class="primary" onclick="drawCard()">Draw</button>
+        <button onclick="millCard()">Mill</button>
+        <button onclick="shuffleLibrary()">Shuffle</button>
+        <button class="gold orb-drop" onclick="openSearch(null)">Search</button>
+      </div>
+    </div>
+
+    <!-- Graveyard & Exile -->
+    <div class="pile-row">
+      <div class="pile-btn" id="gy-pile" onclick="openPileModal('graveyard')">
+        <strong id="gy-count">0</strong>
+        <span>Graveyard</span>
+      </div>
+      <div class="pile-btn" id="exile-pile" onclick="openPileModal('exile')">
+        <strong id="exile-count">0</strong>
+        <span>Exile</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="img-warning" onclick="showStatus('');retryArt()"></div>
+<div class="modal-backdrop" id="opp-modal">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head"><span id="opp-title">Opponent</span><button onclick="closeModal('opp-modal')">✕</button></div>
+    <div class="modal-body" id="opp-body"></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="search-modal">
+  <div class="modal-card" style="max-width:980px;max-height:94dvh;">
+    <div class="modal-head"><span id="search-title">Search Library</span><button class="success" style="font-size:14px;padding:8px 14px;" onclick="finishSearch()">Done + Shuffle</button></div>
+    <div class="modal-body">
+      <div class="search-bar"><input type="text" id="lib-filter" placeholder="Type a card name" oninput="searchChip='';renderSearch()"><button id="only-chip" class="gold" style="display:none" onclick="setChip('only')"></button><button onclick="setChip('')">All</button><button onclick="setChip('creature')">Creatures</button><button onclick="setChip('spell')">Spells</button><button onclick="setChip('land')">Lands</button></div>
+      <div class="search-hint" id="search-hint"></div>
+      <div id="search-grid"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="ask-modal" style="z-index:70">
+  <div class="modal-card" style="max-width:520px;max-height:94dvh;">
+    <div class="modal-head"><span id="ask-title"></span></div>
+    <div class="modal-body"><div id="ask-body"></div><div id="ask-buttons"></div></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="combo-modal">
+  <div class="modal-card" style="max-width:560px;max-height:94dvh;">
+    <div class="modal-head"><span>Combo</span><span><button id="combo-split">Split pile</button> <button onclick="closeModal('combo-modal')">✕</button></span></div>
+    <div class="modal-body" id="combo-body"></div>
+  </div>
+</div>
+<div class="modal-backdrop" id="table-modal">
+  <div class="modal-card" style="max-width:480px;">
+    <div class="modal-head"><span>Table settings</span><button onclick="closeModal('table-modal')">✕</button></div>
+    <div class="modal-body" id="table-body"></div>
+  </div>
+</div>
+<div id="zoom">
+  <img id="zoom-img" alt="" draggable="false">
+  <div class="zoom-text">
+    <div id="zoom-name" style="font-size:21px;font-weight:800;"></div>
+    <div id="zoom-type" style="font-size:13px;font-weight:700;color:var(--accent);margin:4px 0 10px;"></div>
+    <div class="zoom-actions">
+      <button id="zoom-cast" class="success">Cast</button>
+      <span id="zoom-acts" style="display:contents"></span>
+      <button id="zoom-read" class="primary">Read card</button>
+      <button id="zoom-move">Move / Counters</button>
+      <button class="take success" data-take="hand">To Hand</button>
+      <button class="take" data-take="battlefield">To Battlefield</button>
+      <button class="take gold" data-take="top">Put on Top</button>
+      <button class="take" data-take="graveyard">To Graveyard</button>
+      <button class="take" data-take="exile">To Exile</button>
+    </div>
+    <div id="zoom-oracle"></div>
+    <label class="voice-row">Voice <select id="zoom-voice" onchange="pickVoice(this.value)"></select></label>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">Tap anywhere to close</div>
+  </div>
+</div>
+
+<!-- Import / Scan Modal -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>Import Deck (Name, Moxfield List, or Screenshot)</span>
+      <button onclick="closeModal('import-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-paste', this)">Paste List / Moxfield</button>
+        <button class="tab-btn" onclick="switchTab('tab-search', this)">Search Deck / Commander</button>
+        <button class="tab-btn" onclick="switchTab('tab-scan', this)">Fast Image Scanner</button>
+      </div>
+
+      <div id="tab-paste" class="tab-panel">
+        <div id="saved-decks"></div>
+                <p style="font-size:11px;color:#b7a58a;margin-bottom:6px;">Paste a Moxfield, Archidekt or Arena export. Sideboard is skipped. </p>
+        <div style="display:flex;gap:8px;margin-bottom:8px;"><button style="flex:1;padding:10px;font-size:14px;" onclick="pasteDeck()">📋 Paste (replaces list)</button><button class="danger" style="flex:1;padding:10px;font-size:14px;" onclick="clearDeckBox()">🗑 Clear list</button></div><p style="margin:0;"></p>
+        <textarea id="deck-textarea" rows="9" placeholder="1 Your Commander *CMDR*&#10;1 Sol Ring&#10;30 Mountain&#10;..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="primary" style="flex:1;padding:8px;" onclick="importFromText()">Load Real Cards onto Playmat</button>
+          
+        </div>
+      </div>
+
+      <div id="tab-search" class="tab-panel" style="display:none;">
+        <p style="font-size:11px;color:#b7a58a;margin-bottom:6px;">Type any Commander or Card name to auto-fetch real Scryfall artwork & add to your deck:</p>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="card-search-input" placeholder="e.g. Molecule Man, Magar of the Magic Strings, Sol Ring...">
+          <button class="primary" onclick="searchSingleCard()">Search & Add</button>
+        </div>
+        <div id="search-results" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <div id="tab-scan" class="tab-panel" style="display:none;">
+        <p style="font-size:11px;color:#b7a58a;margin-bottom:6px;">Upload a Moxfield decklist screenshot — crops & matches card names rapidly:</p>
+        <input type="file" id="scan-file-input" accept="image/*" onchange="fastScanImage(event)">
+        <div id="scan-status" style="font-size:12px;color:#c9a15a;margin-top:6px;"></div>
+        <textarea id="scan-output" rows="6" style="margin-top:6px;" placeholder="Recognized card names will appear here..."></textarea>
+        <button class="primary" style="margin-top:6px;" onclick="document.getElementById('deck-textarea').value=document.getElementById('scan-output').value;importFromText();">Load Scanned Cards</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Card Inspector Modal -->
+<div class="modal-backdrop" id="inspect-modal">
+  <div class="modal-card" style="max-width:520px;">
+    <div class="modal-head">
+      <span id="inspect-title">Card Details</span>
+      <button onclick="closeModal('inspect-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="inspect-layout">
+        <img id="inspect-img" class="inspect-img" src="" alt="">
+        <div class="inspect-actions">
+          <div id="inspect-type" style="font-size:11px;color:#b7a58a;"></div>
+          <div id="inspect-oracle" style="font-size:11px;line-height:1.4;background:#140e09;padding:8px;border-radius:6px;max-height:130px;overflow-y:auto;"></div>
+          <div class="action-grid" id="inspect-buttons"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Big Life Modal -->
+<div class="modal-backdrop" id="life-modal">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-head">
+      <span>Life Total & Commander Damage</span>
+      <button onclick="closeModal('life-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="big-life-display" id="big-life-num">40</div>
+      <div class="big-life-grid">
+        <button class="danger" onclick="changeLife(-10)">-10</button>
+        <button class="danger" onclick="changeLife(-5)">-5</button>
+        <button class="danger" onclick="changeLife(-1)">-1</button>
+        <button class="success" onclick="changeLife(1)">+1</button>
+        <button class="success" onclick="changeLife(5)">+5</button>
+        <button class="success" onclick="changeLife(10)">+10</button>
+        <button onclick="state.life=40;renderAll()">Reset 40</button>
+        <button onclick="closeModal('life-modal')">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pile Viewer Modal (Graveyard / Exile) -->
+<div class="modal-backdrop" id="pile-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span id="pile-modal-title">Graveyard</span>
+      <button onclick="closeModal('pile-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="pile-cards-grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Legality Checker Modal -->
+<div class="modal-backdrop" id="check-modal">
+  <div class="modal-card" style="max-width:480px;">
+    <div class="modal-head">
+      <span>Community Deck Checker Report</span>
+      <button onclick="closeModal('check-modal')">✕</button>
+    </div>
+    <div class="modal-body" id="check-report" style="font-size:13px;line-height:1.5;"></div>
+  </div>
+</div>
+
+<script>
+const state = {
+  commander: null,
+  commanderZone: 'command', // 'command' | 'battlefield' | 'graveyard' | 'exile'
+  commanderTax: 0,
+  life: 40,
+  poison: 0,
+  landPlayedThisTurn: false,
+  turn: 1,
+  opponents: [],
+  library: [],
+  hand: [],
+  battlefield: [],
+  lands: [],
+  graveyard: [],
+  exile: [],
+  cardCache: {},
+  pool: [],          // floating mana from rituals and combos
+  infinite: false
+};
+
+
+function showToast(msg, label, action) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  if (label) {
+    const b = document.createElement('button');
+    b.className = 'primary';
+    b.textContent = label;
+    b.onclick = () => { t.classList.remove('show'); action(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), label ? 6000 : 2200);
+}
+
+function openModal(id) { if (id === 'import-modal') showDecks(); document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tabId).style.display = 'block';
+  btn.classList.add('active');
+}
+
+/* Guaranteed Real Scryfall Image URL Builder */
+function getScryfallImgUrl(name) {
+  return `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&format=image&version=normal`;
+}
+
+
+function makeInstance(cardData) {
+  return {
+    uid: Math.random().toString(36).slice(2, 10),
+    ...cardData,
+    tapped: false,
+    attacking: false,
+    sick: cardData.isCreature,
+    counters: 0
+  };
+}
+
+
+async function searchSingleCard() {
+  const q = document.getElementById('card-search-input').value.trim();
+  if (!q) return;
+  const card = await fetchCardData(q);
+  const box = document.getElementById('search-results');
+  box.innerHTML = `
+    <div style="display:flex;gap:10px;align-items:center;background:#33261b;padding:8px;border-radius:8px;width:100%;">
+      <img src="${card.image}" style="width:64px;border-radius:5px;">
+      <div style="flex:1;">
+        <strong>${card.name}</strong><div style="font-size:11px;color:#b7a58a;">${card.type_line}</div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button class="gold" onclick="setAsCommander('${card.name.replace(/'/g, "\\'")}')">Set Commander</button>
+          <button class="primary" onclick="addCardToHand('${card.name.replace(/'/g, "\\'")}')">Add to Hand</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function setAsCommander(name) {
+  const d = await fetchCardData(name);
+  state.commander = makeInstance(d);
+  state.commanderZone = 'command';
+  state.commanderTax = 0;
+  renderAll();
+  showToast(`${d.name} set as Commander!`);
+}
+
+async function addCardToHand(name) {
+  const d = await fetchCardData(name);
+  state.hand.push(makeInstance(d));
+  renderAll();
+  showToast(`Added ${d.name} to Hand`);
+}
+
+async function loadOcr() {
+  if (window.Tesseract) return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = resolve;
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+/* Fast Screenshot Reader */
+async function fastScanImage(evt) {
+  const file = evt.target.files?.[0];
+  if (!file) return;
+  const status = document.getElementById('scan-status');
+  status.textContent = 'Scanning image rapidly...';
+  try {
+    await loadOcr();
+    const { data: { text } } = await Tesseract.recognize(file, 'eng');
+    const cleaned = text.split('\n')
+      .map(l => l.replace(/[^a-zA-Z0-9\s,'-]/g, '').trim())
+      .filter(l => l.length > 3 && !/^(creature|artifact|land|instant|sorcery|planeswalker|enchantment|commander|sideboard|mainboard)/i.test(l))
+      .map(l => /^\d+\s+/.test(l) ? l : `1 ${l}`)
+      .join('\n');
+    document.getElementById('scan-output').value = cleaned;
+    status.textContent = 'Done! Review names below and click Load Scanned Cards.';
+  } catch (e) {
+    status.textContent = 'Scanner unavailable offline — paste your list in the first tab.';
+  }
+}
+
+/* MTG Rules & Gameplay Actions */
+function shuffleLibrary(silent) {
+  for (let i = state.library.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [state.library[i], state.library[j]] = [state.library[j], state.library[i]];
+  }
+  if (!silent) { sound('shuffle'); renderAll(); showToast('Library shuffled'); }
+}
+
+function drawCard(silent) {
+  if (!state.library.length) { showToast('Library is empty!'); return; }
+  const c = state.library.shift();
+  state.hand.push(c);
+  if (!silent) { renderAll(); showToast(`Drew ${c.name}`); }
+}
+
+function millCard() {
+  if (!state.library.length) return;
+  const c = state.library.shift();
+  state.graveyard.unshift(c);
+  renderAll();
+  showToast(`Milled ${c.name}`);
+}
+
+function mulliganHand() {
+  state.library.push(...state.hand);
+  state.hand = [];
+  shuffleLibrary(true);
+  for (let i = 0; i < 7; i++) drawCard(true);
+  markOpeningHand();
+  renderAll();
+  showToast('Mulliganed to 7');
+}
+
+
+
+
+
+function adjustTax(delta) {
+  state.commanderTax = Math.max(0, state.commanderTax + delta);
+  renderAll();
+}
+
+
+
+const hasWord = (c, w) => (c.temp?.keywords || []).includes(w.toLowerCase()) || (!c.animated && new RegExp(`(^|\\n|, )${w}\\b`, 'i').test(c.oracle_text || ''));
+const powerOf = c => Math.max(0, (c.temp?.base ? c.temp.base[0] : parseInt(c.power, 10) || 0) + c.counters + (c.temp?.plus?.[0] || 0));
+const toughOf = c => (c.temp?.base ? c.temp.base[1] : parseInt(c.toughness ?? c.power, 10) || 0) + c.counters + (c.temp?.plus?.[1] || 0);
+let combatTurn = 0;
+function attack(picks) {
+  rememberLife();
+  if (combatTurn !== state.turn) { combatTurn = state.turn; runStep(/^At the beginning of combat on your turn, (.*)$/i); }
+  const connected = [];
+  picks.forEach(([c, target]) => {
+    if (!hasWord(c, 'Vigilance')) c.tapped = true;
+    c.attacking = true;
+    for (const p of textOf(c)) {
+      const m = p.match(new RegExp(`^Whenever ${selfName(c)} attacks[^,]*, (.*)$`, 'i'));
+      if (m) perform(c, m[1]);
+    }
+    const o = state.opponents.find(x => String(x.id) === String(target));
+    const n = powerOf(c) * (hasWord(c, 'Double strike') ? 2 : 1) * damageFactor();
+    if (!o || !n) return;
+    if (hasWord(c, 'Lifelink')) state.life += n;
+    if (hasWord(c, 'Infect')) o.counters.Poison = (o.counters.Poison || 0) + n;
+    else o.life -= n;
+    if (c === state.commander) o.cmdDmg += n;
+    note(`${c.animated ? 'Face-down creature' : c.name}: ${n} to ${o.name}`);
+    connected.push(c);
+  });
+  renderAll();
+  connected.filter(c => c.animated).forEach(castCopy);
+}
+function declareCombat() {
+  const able = state.battlefield.filter(c => c.isCreature && !c.tapped && (!c.sick || hasWord(c, 'Haste')));
+  if (!able.length) return showToast('No untapped creatures without summoning sickness!');
+  if (!state.opponents.length) return showToast('Add an opponent first');
+  ask(finish => {
+    $('ask-title').textContent = 'Declare attackers';
+    const body = $('ask-body');
+    body.innerHTML = able.map((c, i) => `<div class="atk-row"><span>${esc(c.animated ? c.name + ' (face down)' : c.name)} — ${powerOf(c)}</span>
+      <select data-i="${i}">${state.opponents.map(o => `<option value="${o.id}">${esc(o.name)} (${o.life})</option>`).join('')}<option value="blocked">Attacks, blocked</option><option value="">Stays home</option></select></div>`).join('');
+    askButton('Deal combat damage', 'success big', () => {
+      const picks = [...body.querySelectorAll('select')].map(sel => [able[sel.dataset.i], sel.value]).filter(x => x[1]);
+      finish();
+      if (!picks.length) return;
+      attack(picks);
+    });
+    askButton('Cancel', '', finish);
+  });
+}
+
+function changeLife(delta) {
+  state.life += delta;
+  renderAll();
+}
+
+function changePoison(delta) {
+  state.poison = Math.max(0, state.poison + delta);
+  renderAll();
+}
+
+
+
+function openBigLife() {
+  document.getElementById('big-life-num').textContent = state.life;
+  openModal('life-modal');
+}
+
+/* Card Inspection & Clean Zone Movement */
+
+function inspectCommander() {
+  if (state.commander) inspectCard(state.commanderZone, state.commander.uid);
+}
+
+function addCounterToCard(zone, uid, delta) {
+  const card = zone === 'command' ? state.commander : state[zone]?.find(c => c.uid === uid);
+  if (card) {
+    card.counters = Math.max(0, (card.counters || 0) + delta);
+    renderAll();
+    showToast(`${card.name} counters: ${card.counters}`);
+  }
+}
+
+function moveCardZone(fromZone, uid, toZone) {
+  if (fromZone === toZone) { closeModal('inspect-modal'); return; }
+  let card = null;
+  if (fromZone === 'command') {
+    card = state.commander;
+  } else {
+    const idx = state[fromZone].findIndex(c => c.uid === uid);
+    if (idx > -1) card = state[fromZone].splice(idx, 1)[0];
+  }
+  if (!card) return;
+  card.tapped = false;
+  card.attacking = false;
+  delete card.stack;
+  delete card.pained;
+  delete card.temp;
+  delete card.luck;
+  delete card.imprint;
+  delete card.floated;
+  const onTable = z => z === 'battlefield' || z === 'lands';
+  const faceDown = !!card.animated;
+  if (faceDown && !onTable(toZone)) { wakeDown(card); toZone = 'exile'; }
+  const died = !faceDown && onTable(fromZone) && toZone === 'graveyard';
+  if (card.token && !onTable(toZone)) {
+    closeModal('inspect-modal'); renderAll(); showToast(`${card.name} left the game`);
+    if (died) { diesTriggers(card); deathWatch(card); }
+    return;
+  }
+  if (state.commander && card.uid === state.commander.uid) {
+    state.commanderZone = toZone;
+  }
+  if (toZone !== 'command') {
+    state[toZone].unshift(card);
+  }
+  closeModal('inspect-modal');
+  renderAll();
+  showToast(`Moved ${card.name} to ${toZone}`);
+  if (died) { diesTriggers(card); deathWatch(card); }
+}
+
+const artOf = c => c.image || (c.token ? '' : getScryfallImgUrl(c.name));
+function openPileModal(zone) {
+  $('pile-modal-title').textContent = `${zone === 'graveyard' ? 'Graveyard' : 'Exile'} (${state[zone].length}) — tap a card`;
+  const grid = $('pile-cards-grid');
+  grid.innerHTML = state[zone].length ? '' : '<span style="color:#b7a58a;">Empty</span>';
+  state[zone].forEach(card => {
+    const tile = document.createElement('button');
+    tile.className = 'search-card';
+    tile.innerHTML = `<span class="search-name">${esc(card.name)}</span>${artOf(card) ? `<img src="${esc(artOf(card))}" alt="${esc(card.name)}" draggable="false" onerror="this.remove()">` : ''}`;
+    tile.onclick = () => { closeModal('pile-modal'); openZoom({ card, zone }); };
+    grid.appendChild(tile);
+  });
+  openModal('pile-modal');
+}
+
+function openDeckCheck() {
+  const all = [
+    ...(state.commander ? [state.commander] : []),
+    ...state.library, ...state.hand, ...state.battlefield, ...state.lands, ...state.graveyard, ...state.exile
+  ].filter(c => !c.token && !c.stolen);
+  const counts = {};
+  all.forEach(c => { counts[c.name] = (counts[c.name] || 0) + 1; });
+  const dupes = Object.entries(counts).filter(([n, cnt]) => cnt > 1 && !/^(Plains|Island|Swamp|Mountain|Forest|Wastes)$/i.test(n));
+  const report = document.getElementById('check-report');
+  report.innerHTML = `
+    <div><strong>Commander:</strong> ${state.commander ? state.commander.name : '<span style="color:#f87171;">Missing!</span>'}</div>
+    <div><strong>Total Cards:</strong> ${all.length} / 100 ${all.length === 100 ? '✅' : '⚠️'}</div>
+    <div><strong>Singleton Rule:</strong> ${dupes.length === 0 ? '✅ Legal (No illegal duplicates)' : '❌ Duplicates: ' + dupes.map(d => d[0]).join(', ')}</div>
+    <div><strong>Bracket 5 (cEDH) Strip Mine / Fast Mana:</strong> ${all.some(c => c.name === 'Strip Mine') ? '✅ Strip Mine Detected' : 'ℹ️ No Strip Mine'}</div>
+  `;
+  openModal('check-modal');
+}
+
+function downloadSelf() {
+  const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'community_deck_checker.html';
+  a.click();
+  showToast('Downloaded community_deck_checker.html for iPad!');
+}
+
+/* Render Clean Buttonless Card Tile */
+
+function renderAll() {
+  state.battlefield.filter(c => !c.stack && isRock(c)).forEach(c => {
+    state.battlefield.splice(state.battlefield.indexOf(c), 1);
+    state.lands.push(c);
+  });
+  $('turn-badge').textContent = `Turn ${state.turn}`;
+  $('auto-tap-btn').textContent = `Auto-Tap: ${autoTap ? 'On' : 'Off'}`;
+  $('auto-tap-btn').className = autoTap ? 'success' : '';
+  document.getElementById('bf-count').textContent = state.battlefield.length;
+  document.getElementById('lands-count').textContent = state.lands.length;
+  document.getElementById('hand-count').textContent = state.hand.length;
+  document.getElementById('lib-count').textContent = state.library.length;
+  document.getElementById('gy-count').textContent = state.graveyard.length;
+  document.getElementById('exile-count').textContent = state.exile.length;
+  document.getElementById('tax-val').textContent = `+${state.commanderTax}`;
+  document.getElementById('my-life').textContent = state.life;
+  document.getElementById('big-life-num').textContent = state.life;
+  document.getElementById('poison-val').textContent = state.poison;
+  document.getElementById('land-drop-status').textContent = state.landPlayedThisTurn ? 'Used (1/1)' : 'Available';
+
+  if (state.commander) {
+    document.getElementById('cmd-name').textContent = state.commander.name;
+    const ci = $('cmd-img');
+    ci.src = state.commander.image || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    ci.alt = state.commander.name;
+    document.getElementById('cmd-zone-status').textContent = state.commanderZone === 'command' ? 'Ready' : state.commanderZone;
+  }
+
+  $('gem-btn').style.display = openingGemstone() ? '' : 'none';
+  $('life-pay-btn').style.display = krrik() || /\/P\}/.test(state.commander?.mana_cost || '') ? '' : 'none';
+  $('life-pay-btn').textContent = `Black: pay ${lifeFirst ? 'life' : 'mana'} first`;
+  const before = snapshot();
+  renderZone($('battlefield-flow'), 'battlefield');
+  renderZone($('lands-flow'), 'lands');
+  const floating = [...'WUBRGC'].map(c => [c, state.pool.filter(m => m === c).length]).filter(x => x[1]).map(([c, n]) => `${c}×${n}`);
+  if (state.infinite) floating.unshift('∞');
+  $('pool-btn').textContent = `Mana: ${floating.join('  ') || '0'}`;
+  $('pool-btn').className = floating.length ? 'gold' : '';
+
+  const handFlow = document.getElementById('hand-flow');
+  handFlow.innerHTML = '';
+  state.hand.forEach(c => handFlow.appendChild(createCardElement(c, 'hand', false)));
+
+  [['battlefield-flow', 'pan-y'], ['lands-flow', 'pan-x'], ['hand-flow', 'pan-x']].forEach(([id, pan]) => {
+    const f = $(id);
+    const scrolls = pan === 'pan-y' ? f.scrollHeight > f.clientHeight + 1 : f.scrollWidth > f.clientWidth + 1;
+    f.querySelectorAll('.mtg-card').forEach(m => { m.style.touchAction = scrolls ? pan : 'none'; });
+  });
+
+  const oppList = document.getElementById('opp-list');
+  oppList.innerHTML = '';
+  state.opponents.forEach(o => {
+    const row = document.createElement('div');
+    const out = o.life <= 0 || o.cmdDmg >= 21 || (o.counters.Poison || 0) >= 10;
+    const extra = [o.cmdDmg ? `⚔${o.cmdDmg}` : '', ...Object.entries(o.counters).map(([n, v]) => `${n === 'Poison' ? '☣' : n.slice(0, 3)}${v}`)].join(' ').trim();
+    row.className = 'opp-item' + (out ? ' out' : '');
+    row.innerHTML = `<span class="opp-name" onclick="openOpponent(${o.id})">${esc(o.name)}: <strong style="color:#f87171;">${o.life}</strong> ⚙<small>${esc(extra)}</small></span>
+      <div class="opp-btns"><button onclick="changeOppLife(${o.id},-1)">−</button><button onclick="changeOppLife(${o.id},1)">+</button><button onclick="removeOpponent(${o.id})">✕</button></div>`;
+    row.style.setProperty('--s', prefs.opp[o.id] || 1);
+    oppList.appendChild(row);
+  });
+  renderCombos();
+  [['graveyard', 'gy-pile'], ['exile', 'exile-pile']].forEach(([zone, id]) => {
+    const pile = $(id), top = state[zone][0], src = top ? artOf(top) : '';
+    let img = pile.querySelector('img');
+    if (!src) return img?.remove();
+    if (!img) { img = document.createElement('img'); img.alt = ''; img.onerror = () => img.remove(); pile.prepend(img); }
+    if (img.getAttribute('src') !== src) img.src = src;
+  });
+  feedback(before);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  attachPress($('cmd-img'), () => ({ card: state.commander, zone: state.commanderZone, drag: state.commanderZone === 'command' }));
+  $('zoom').addEventListener('pointerdown', () => { zoomArmed = true; });
+  $('zoom').addEventListener('click', e => {
+    if (!zoomArmed) return;
+    zoomArmed = false;
+    if (e.target.closest('.voice-row')) return;
+    if (e.target.id === 'zoom-read') return readCard();
+    if (e.target.dataset.act) { closeZoom(); return zoomActions[e.target.dataset.act].run(); }
+    if (e.target.dataset.take) { closeZoom(); return takeFromLibrary(zoomCard, e.target.dataset.take); }
+    if (e.target.id === 'zoom-cast' && zoomCard.mana_cost !== undefined) {
+      if (e.target.disabled) return;
+      closeZoom();
+      return zoomZone === 'command' ? castCommander() : playFromHand(zoomCard.uid);
+    }
+    closeZoom();
+    if (e.target.id === 'zoom-move') {
+      closeModal('pile-modal');
+      inspectCard(zoomZone, zoomCard.uid);
+    }
+  });
+  $('zoom-img').onerror = () => { $('zoom-img').style.display = 'none'; };
+  try { state.cardCache = JSON.parse(localStorage.getItem('deckchecker_cards')) || {}; } catch {}
+  forgetRemovedDeck();
+  let saved = null;
+  try { saved = localStorage.getItem('deckchecker_last'); } catch {}
+  if (saved) { $('deck-textarea').value = saved; importFromText(); }
+  else { state.opponents = [1, 2, 3].map(makeOpponent); renderAll(); openModal('import-modal'); }
+});
+
+const MANA = { 'Mountain': 'R', 'Cavern of Souls': 'WUBRG', 'Den of the Bugbear': 'R', 'Flamekin Village': 'R', 'Three Tree City': 'C',
+  'Sol Ring': 'C', 'Mana Vault': 'C', 'Mind Stone': 'C', "Patriar's Seal": 'WUBRG' };
+const ROCKS = ['Sol Ring', 'Mana Vault', 'Mind Stone', "Patriar's Seal"];
+const AMOUNT = { 'Sol Ring': 2, 'Ancient Tomb': 2, 'City of Traitors': 2, 'Mana Vault': 3, 'Grim Monolith': 3, 'Basalt Monolith': 3, "Mishra's Workshop": 3, 'Thran Dynamo': 3 };
+const MANUAL_MANA = ['Mox Diamond', "Lion's Eye Diamond", 'Skirk Prospector', 'Howlsquad Heavy'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+let autoTap = true;
+
+function cardData(name, hit) {
+  const face = hit?.card_faces?.[0];
+  const type_line = hit?.type_line || (ROCKS.includes(name) ? 'Artifact' : MANA[name] ? 'Land' : 'Card');
+  const mana_cost = hit ? (hit.mana_cost ?? face?.mana_cost ?? '') : null;
+  return {
+    name: hit?.name || name,
+    mana_cost,
+    type_line,
+    oracle_text: hit?.oracle_text || hit?.card_faces?.map(f => f.oracle_text).join('\n//\n') || '',
+    power: hit?.power ?? face?.power ?? null,
+    toughness: hit?.toughness ?? face?.toughness ?? null,
+    produced: (hit?.produced_mana || []).join('') || MANA[name] || '',
+    image: hit?.image_uris?.normal || face?.image_uris?.normal || '',
+    isLand: type_line.split('//')[0].includes('Land'),
+    isCreature: type_line.split('//')[0].includes('Creature')
+  };
+}
+
+// One queue for all Scryfall API calls: they allow 2 per second and lock out for 30 s on a 429
+let apiQueue = Promise.resolve(), apiReadyAt = 0, retryTimer = null;
+function scryfall(url, opts) {
+  const p = apiQueue.then(async () => {
+    const wait = apiReadyAt - Date.now();
+    if (wait > 5000) throw new Error('busy');
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    apiReadyAt = Date.now() + 600;
+    const res = await fetch(url, opts);
+    if (res.status === 429) { apiReadyAt = Date.now() + 31000; throw new Error('busy'); }
+    return res;
+  });
+  apiQueue = p.catch(() => {});
+  return p;
+}
+
+function saveCards() { try { localStorage.setItem('deckchecker_cards', JSON.stringify(state.cardCache)); } catch {} }
+function allCards() {
+  return [state.commander, ...state.library, ...state.hand, ...state.battlefield, ...state.lands, ...state.graveyard, ...state.exile].filter(Boolean);
+}
+function showStatus(msg) {
+  const b = $('img-warning');
+  b.textContent = msg || '';
+  b.classList.toggle('show', !!msg);
+}
+
+async function fetchCardData(name) {
+  const clean = name.trim(), key = clean.toLowerCase();
+  if (state.cardCache[key]) return state.cardCache[key];
+  try {
+    const res = await scryfall(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(clean)}`);
+    if (!res.ok) throw new Error('Not found');
+    state.cardCache[key] = cardData(clean, await res.json());
+    saveCards();
+    return state.cardCache[key];
+  } catch {
+    return cardData(clean);
+  }
+}
+
+// Whole deck in one request per 75 cards; the answer holds direct image links with no rate limit
+async function preloadCards(names) {
+  clearTimeout(retryTimer);
+  const wanted = names.filter(n => !state.cardCache[n.toLowerCase()]);
+  const missed = [];
+  try {
+    for (let i = 0; i < wanted.length; i += 75) {
+      const chunk = wanted.slice(i, i + 75);
+      const res = await scryfall('https://api.scryfall.com/cards/collection', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifiers: chunk.map(n => ({ name: n.split(' // ')[0] })) })
+      });
+      if (!res.ok) throw new Error(`error ${res.status}`);
+      const { data } = await res.json();
+      chunk.forEach(n => {
+        const low = n.split(' // ')[0].toLowerCase();
+        const hit = data.find(d => d.name.toLowerCase().split(' // ')[0] === low);
+        if (hit) state.cardCache[n.toLowerCase()] = cardData(n, hit);
+        else missed.push(n);
+      });
+    }
+    showStatus('');
+    saveCards();
+  } catch (e) {
+    const busy = e.message === 'busy';
+    showStatus(busy ? 'Scryfall asked us to wait. Retrying in 30 seconds...'
+      : e instanceof TypeError ? "Can't reach Scryfall. Check your internet or ad blocker, then tap here to retry."
+      : `Scryfall ${e.message}. Tap here to retry.`);
+    if (busy) retryTimer = setTimeout(retryArt, 31000);
+    return;
+  }
+  // names spelled differently from Scryfall get one slow fuzzy lookup each
+  for (const n of missed) await fetchCardData(n);
+}
+
+async function retryArt() {
+  apiReadyAt = Math.min(apiReadyAt, Date.now() + 5000);
+  await preloadCards([...new Set(allCards().map(c => c.name))]);
+  allCards().forEach(c => Object.assign(c, state.cardCache[c.name.toLowerCase()] || {}));
+  renderAll();
+}
+
+    // Understands plain lists and Arena / Moxfield / Archidekt / MTGO style exports
+    function parseDeck(text) {
+      const cards = [];
+      let commander = "", guessed = false, section = "deck", block = 0;
+      const blocks = [], side = [];
+      for (let raw of text.split(/\r?\n/)) {
+        let line = raw.trim();
+        if (!line) { block++; continue; }
+        const header = line.replace(/^(\/\/|#)\s*/, "").replace(/\s*\(\d+\)\s*:?$|:$/g, "").toLowerCase();
+        if (/^(commander|commanders)$/.test(header)) { section = "commander"; continue; }
+        if (header === "sideboard") { section = "side"; continue; }
+        if (/^(maybeboard|considering|tokens)$/.test(header)) { section = "skip"; continue; }
+        if (/^(deck|mainboard|main|creatures?|lands?|instants?|sorcer(y|ies)|artifacts?|enchantments?|planeswalkers?|battles?|spells)$/.test(header)) { section = "deck"; continue; }
+        if (/^(\/\/|#)/.test(line) || /^(about$|name )/i.test(line)) continue;
+        if (section === "skip" || /\[(sideboard|maybeboard)/i.test(line)) continue;
+        const bench = section === "side" || /^SB:/i.test(line);
+        line = line.replace(/^SB:\s*/i, "");
+
+        const isCmd = section === "commander" || /\*CMDR\*|\[commander/i.test(line);
+        line = line
+          .replace(/\[[^\]]*\]|\^[^^]*\^|\*[A-Z]+\*/g, "")        // tags, foil markers
+          .replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+[\w★-]+)?\s*$/, "")  // (SET) 123
+          .trim();
+        const m = line.match(/^(\d+)\s*x?\s+(.+)$/i);
+        const count = m ? Math.min(Number(m[1]), 99) : 1;
+        const name = (m ? m[2] : line).trim().replace(/\s+\/+\s+/g, " // ");
+        if (!name) continue;
+        if (bench && !isCmd) { side.push({ name, count }); continue; }
+        if (isCmd && !commander) commander = name;
+        else for (let i = 0; i < count; i++) cards.push(name);
+        (blocks[block] ||= []).push({ name, count });
+        if (section === "commander") section = "deck";
+      }
+      // MTGO copy puts the commander last (sometimes alone under "Sideboard")
+      if (!commander && cards.length) {
+        commander = side.length === 1 && side[0].count === 1 ? side[0].name : cards.pop();
+        guessed = true;
+      }
+      return { commander, cards, guessed };
+    }
+
+
+
+async function importFromText() {
+  const raw = $('deck-textarea').value.trim();
+  if (!raw) return;
+  const { commander, cards, guessed } = parseDeck(raw);
+  if (!commander) return showToast('No cards found in that list');
+  showToast('Loading deck...');
+  await preloadCards([...new Set([commander, ...cards])]);
+  state.library = [];
+  for (const n of cards) state.library.push(makeInstance(state.cardCache[n.toLowerCase()] || cardData(n)));
+  state.commander = makeInstance(state.cardCache[commander.toLowerCase()] || cardData(commander));
+  Object.assign(state, { turn: 1, commanderZone: 'command', commanderTax: 0, life: 40, poison: 0, landPlayedThisTurn: false,
+    hand: [], battlefield: [], lands: [], graveyard: [], exile: [], pool: [], infinite: false, opponents: [1, 2, 3].map(makeOpponent) });
+  shuffleLibrary(true);
+  for (let i = 0; i < 7; i++) drawCard(true);
+  markOpeningHand();
+  try { localStorage.setItem('deckchecker_last', raw); } catch {}
+  saveDeck(state.commander.name, raw);
+  closeModal('import-modal');
+  renderAll();
+  showToast(guessed ? `Loaded. Commander guessed: ${state.commander.name}` : `Loaded ${cards.length + 1} cards`);
+}
+
+function clearDeckBox() { const box = $('deck-textarea'); box.value = ''; box.focus(); }
+
+// One-time cleanup of the removed built-in deck from this device
+function forgetRemovedDeck() {
+  if (stored('deckchecker_removed_v1')) return;
+  const gone = 'Krenko, Mob Boss', decks = savedDecks();
+  delete decks[gone];
+  stored('deckchecker_decks', JSON.stringify(decks));
+  const last = stored('deckchecker_last');
+  if (last && parseDeck(last).commander === gone) { try { localStorage.removeItem('deckchecker_last'); } catch {} }
+  stored('deckchecker_removed_v1', '1');
+}
+
+async function pasteDeck() {
+  try { $('deck-textarea').value = await navigator.clipboard.readText(); }
+  catch { $('deck-textarea').focus(); showToast('Press and hold in the box, then tap Paste'); }
+}
+
+/* ───────── Mana cost and auto-tap (no mana pool) ───────── */
+function manaSource(card) {
+  const n = card.name;
+  if (MANUAL_MANA.includes(n)) return null;
+  // a permanent only counts if it really taps for mana (Vivi does not)
+  if (!card.isLand && card.oracle_text && !/\{T\}[^:\n]*: Add /.test(card.oracle_text)) return null;
+  if (n === 'Mox Opal' && table().filter(c => c.type_line.includes('Artifact')).length < 3) return null;
+  if (n === 'Mox Amber' && !state.battlefield.some(c => c === state.commander || /Legendary.*(Creature|Planeswalker)/.test(c.type_line))) return null;
+  const colors = n === 'Chrome Mox' ? card.imprint : n === 'Mox Amber' ? amberColors() : n === 'Gemstone Caverns' ? (card.luck ? 'WUBRG' : 'C') : n === 'Mox Opal' || n === 'Lotus Petal' || n === 'Treasure' ? 'WUBRG' : card.produced;
+  if (!colors) return null;
+  const printed = (card.oracle_text || '').match(/^\{T\}: Add ((?:\{[WUBRGC]\}){2,})\./m);
+  return { card, colors, amount: AMOUNT[n] || (printed ? printed[1].length / 3 : 1), land: state.lands.includes(card) };
+}
+
+    function parseCost(cost) {
+      const pips = [], phy = [];
+      let generic = 0;
+      for (const [, sym] of (cost || "").split(" // ")[0].matchAll(/\{([^}]+)\}/g)) {
+        if (/^\d+$/.test(sym)) generic += Number(sym);
+        else if (/^[XYZ]$/.test(sym)) continue;
+        else if (sym.includes("P")) phy.push(sym.replace(/[^WUBRG]/g, ""));   // Phyrexian: mana or 2 life
+        else pips.push(sym.replace(/[^WUBRGC]/g, ""));     // colored or hybrid
+      }
+      return { pips, generic, phy };
+    }
+
+
+
+    // Returns the permanents to tap, or null if the cost can't be paid
+    function solvePayment({ pips, generic }, anyState) {
+      const sources = [
+        ...state.lands.filter(c => anyState || !c.tapped),
+        ...state.battlefield.filter(c => (anyState || !c.tapped) && !(c.sick && c.isCreature))
+      ].map(manaSource).filter(Boolean)
+        // lands first, then the least flexible, so dual lands stay open
+        .sort((a, b) => (sacrificed(a.card) - sacrificed(b.card)) || (b.land - a.land) || (a.colors.length - b.colors.length));
+
+      const units = sources.flatMap(s => Array.from({ length: s.amount }, () => ({ s })));
+      const owner = new Array(units.length).fill(-1);
+      const assign = (p, seen) => units.some((u, i) => {
+        if (seen.has(i) || ![...pips[p]].some(col => u.s.colors.includes(col))) return false;
+        seen.add(i);
+        if (owner[i] === -1 || assign(owner[i], seen)) { owner[i] = p; return true; }
+        return false;
+      });
+      for (let p = 0; p < pips.length; p++) if (!assign(p, new Set())) return null;
+
+      const used = new Set(units.filter((u, i) => owner[i] !== -1).map(u => u.s));
+      let spare = [...used].reduce((n, s) => n + s.amount, 0) - pips.length;
+      let need = generic - spare;
+      for (const s of sources) {
+        if (need <= 0) break;
+        if (!used.has(s)) { used.add(s); need -= s.amount; }
+      }
+      return need > 0 ? null : [...used].map(s => s.card);
+    }
+
+
+
+function costReduction(card) {
+  const red = (card.mana_cost || '').includes('R'), goblin = card.type_line.includes('Goblin');
+  return state.battlefield.reduce((n, c) => n
+    + (c.name === 'Helm of Awakening' ? 1 : 0)
+    + (red && (c.name === 'Ruby Medallion' || c.name === 'The Fire Crystal') ? 1 : 0)
+    + (goblin && c.name === 'Goblin Warchief' ? 1 : 0), 0);
+}
+
+const ROCK_NAMES = ['Sol Ring', 'Mana Vault', 'Mana Crypt', 'Lotus Petal', 'Jeweled Lotus', 'Chrome Mox', 'Mox Diamond', 'Mox Opal', 'Mox Amber', 'Grim Monolith', 'Basalt Monolith', "Lion's Eye Diamond", 'Treasure', 'Arcane Signet', 'Fellwar Stone', 'Mind Stone', 'Thran Dynamo', 'Jeweled Amulet'];
+function isRock(c) {
+  if (c.animated || c.isCreature || c.isLand || !/Artifact/.test(c.type_line) || /Equipment|Vehicle/.test(c.type_line)) return false;
+  if (ROCK_NAMES.includes(c.name)) return true;
+  const lines = paragraphs(c);
+  return lines.some(p => /\{T\}[^:]*: Add /.test(p)) && lines.every(p => /\bAdd |untap|damage to you|enters tapped|^Imprint|^Metalcraft|^Activate only/i.test(p));
+}
+const table = () => [...state.battlefield, ...state.lands];
+const krrik = () => state.battlefield.some(c => c.name === "K'rrik, Son of Yawgmoth");
+let lifeFirst = true;
+// Finds a way to pay: how much mana from which permanents, and how much life
+function planPayment(cost, extra, less) {
+  const { pips, generic, phy } = parseCost(cost);
+  const byLife = [...phy], plain = [];
+  pips.forEach(p => (krrik() && p === 'B' ? byLife : plain).push(p));
+  const max = Math.min(byLife.length, Math.max(0, Math.floor((state.life - 1) / 2)));
+  const tries = Array.from({ length: max + 1 }, (_, i) => lifeFirst ? max - i : i);
+  for (const k of tries) {
+    const need = usePool({ pips: [...plain, ...byLife.slice(k)], generic: Math.max(0, generic + extra - less) });
+    const taps = autoTap ? solvePayment(need, false) : need.pips.length || need.generic ? null : [];
+    if (taps) return { taps, pool: need.pool, life: 2 * k };
+  }
+  return null;
+}
+const findPayment = (card, extra) => planPayment(card.mana_cost, extra, costReduction(card));
+function spend(plan) {
+  if (autoTap) tapFor(plan.taps);
+  if (plan.pool.length < state.pool.length) forgetFloated();
+  state.pool = plan.pool;
+  if (plan.life) { rememberLife(); state.life -= plan.life; note(`Paid ${plan.life} life`); }
+}
+
+// No mana, no cast. Returns false (and shakes the card) when it can't be paid for.
+function payFor(card, extra) {
+  if (card.mana_cost === null) return true;   // cost unknown, so it can't be checked
+  const plan = findPayment(card, extra);
+  if (!plan) {
+    const el = card === state.commander ? $('cmd-box') : document.querySelector(`#hand-flow [data-uid="${card.uid}"]`);
+    if (el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+    return false;
+  }
+  spend(plan);
+  return true;
+}
+
+function playFromHand(uid, x) {
+  const card = state.hand.find(c => c.uid === uid);
+  if (!card) return;
+  const hasX = !card.isLand && /\{X\}/.test(card.mana_cost || '');
+  if (hasX && x === undefined) return askNumber(`${card.name}: choose X`, 'Cast', n => playFromHand(uid, n));
+  const xs = hasX ? x * (card.mana_cost.match(/\{X\}/g).length) : 0;
+  if (card.isLand) {
+    if (state.landPlayedThisTurn) return showToast('1 land per turn already played (Reset Drop to override)');
+  } else if (!payFor(card, xs)) return showToast('Not enough mana');
+  state.hand.splice(state.hand.indexOf(card), 1);
+  card.tapped = false;
+  card.x = hasX ? x : 0;
+  if (card.isLand) {
+    state.lands.push(card);
+    state.landPlayedThisTurn = true;
+    showToast(`Played land: ${card.name}`);
+  } else if (/Instant|Sorcery/.test(card.type_line.split('//')[0])) {
+    state.graveyard.unshift(card);
+    showToast(`Cast ${card.name}`);
+  } else {
+    card.sick = card.isCreature;
+    state.battlefield.push(card);
+    showToast(`Cast ${card.name}`);
+  }
+  renderAll();
+  if (card.isLand) return entered(card);
+  castTriggers(card);
+  if (isSpell(card)) resolveSpell(card); else entered(card);
+}
+
+function castCommander() {
+  if (!state.commander) return;
+  if (state.commanderZone !== 'command') return inspectCommander();
+  if (!payFor(state.commander, state.commanderTax)) return;
+  state.commanderZone = 'battlefield';
+  state.commander.sick = state.commander.isCreature;
+  state.commander.tapped = false;
+  state.battlefield.unshift(state.commander);
+  state.commanderTax += 2;
+  renderAll();
+  showToast(`Cast ${state.commander.name}! Next tax: +${state.commanderTax}`);
+  castTriggers(state.commander);
+  entered(state.commander);
+}
+
+function toggleCardTap(zone, uid) {
+  const c = state[zone].find(x => x.uid === uid);
+  if (!c) return;
+  if (zone === 'lands' && isFetch(c)) return crackFetch(c);
+  if (c.tapped) {
+    const cost = UNTAP_COST[c.name];
+    // a mis-tap can be undone while its mana is still floating; after that, pay to untap
+    if (cost && !c.floated && !payCost(`{${cost}}`)) return showToast(`Not enough mana: ${cost} to untap ${c.name}`);
+    setTapped(c, false); unfloat(c);
+  }
+  else { const source = readyMana(c); setTapped(c, true); if (source) floatMana(source); }
+  renderAll();
+}
+const UNTAP_COST = { 'Mana Vault': 4, 'Grim Monolith': 4, 'Basalt Monolith': 3 };
+const forgetFloated = () => table().forEach(c => { delete c.floated; });
+// what this permanent could make right now (null if none, or if tapping it would sacrifice it)
+const readyMana = c => c.tapped || sacrificed(c) || (c.sick && c.isCreature && !hasWord(c, 'Haste')) ? null : manaSource(c);
+function floatMana({ card, colors, amount }) {
+  const add = color => { card.floated = Array(amount).fill(color); state.pool.push(...card.floated); renderAll(); };
+  if (colors.length === 1) return add(colors);
+  ask(finish => {
+    $('ask-title').textContent = `${card.name}: which mana?`;
+    [...colors].forEach(color => askButton(color, 'primary', () => { finish(); add(color); }));
+  });
+}
+function unfloat(card) {
+  (card.floated || []).forEach(color => { const i = state.pool.indexOf(color); if (i >= 0) state.pool.splice(i, 1); });
+  delete card.floated;
+}
+function tapAllLands() { state.lands.forEach(l => { if (isFetch(l) || l.tapped) return; const source = readyMana(l); setTapped(l, true); if (source) floatMana(source); }); renderAll(); }
+function toggleAutoTap() { autoTap = !autoTap; renderAll(); }
+function resetDrop() { state.landPlayedThisTurn = false; renderAll(); }
+
+function untapAndDraw() {
+  runStep(/^At the beginning of (?:your|each) end step, (.*)$/i);
+  state.pool = []; state.infinite = false;
+  [...state.battlefield, ...state.lands].forEach(c => { delete c.pained; delete c.temp; delete c.floated; });
+  table().forEach(c => { if (!UNTAP_COST[c.name]) c.tapped = false; c.attacking = false; c.sick = false; });
+  state.landPlayedThisTurn = false;
+  state.turn += 1;
+  const before = state.hand.length;
+  drawCard(true);
+  table().forEach(c => {
+    if (c.name === 'Mana Vault' && c.tapped) { state.life -= 1; setTimeout(() => showToast('Mana Vault: 1 damage to you')); }
+    if (c.name === 'Mana Crypt' && Math.random() < 0.5) { state.life -= 3; setTimeout(() => showToast('Mana Crypt flip lost: 3 damage to you')); }
+  });
+  [...state.battlefield].forEach(c => textOf(c).forEach(p => {
+    const m = p.match(/^At the beginning of your upkeep, (.*)$/i);
+    if (m && c.name !== 'Mana Vault') perform(c, m[1]);
+  }));
+  renderAll();
+  showToast(state.hand.length > before ? `Turn ${state.turn}: drew ${state.hand[state.hand.length - 1].name}` : `Turn ${state.turn}: library is empty`);
+}
+
+/* ───────── Opponents ───────── */
+function makeOpponent(n) { return { id: n, name: `Opp ${n}`, life: 40, cmdDmg: 0, counters: {} }; }
+function addOpponent() {
+  let n = 1;
+  while (state.opponents.some(o => o.id === n)) n++;
+  state.opponents.push(makeOpponent(n));
+  renderAll();
+}
+function changeOppLife(id, delta) {
+  const o = state.opponents.find(x => x.id === id);
+  if (o) { o.life += delta; renderAll(); }
+}
+function removeOpponent(id) {
+  const at = state.opponents.findIndex(o => o.id === id);
+  if (at < 0) return;
+  const [gone] = state.opponents.splice(at, 1);
+  closeModal('opp-modal');
+  renderAll();
+  showToast(`${gone.name} removed`, 'Undo', () => { state.opponents.splice(at, 0, gone); renderAll(); });
+}
+function openOpponent(id) {
+  const o = state.opponents.find(x => x.id === id);
+  if (!o) return;
+  $('opp-title').textContent = o.name;
+  const row = (label, val, key, big) => `<div class="opp-edit"><span>${esc(label)}</span>
+    ${big ? `<button data-k="${esc(key)}" data-d="-5">-5</button>` : ''}<button data-k="${esc(key)}" data-d="-1">-1</button>
+    <strong>${val}</strong><button data-k="${esc(key)}" data-d="1">+1</button>${big ? `<button data-k="${esc(key)}" data-d="5">+5</button>` : ''}
+    ${key.startsWith('c:') ? `<button class="danger" data-del="${esc(key.slice(2))}">✕</button>` : ''}</div>`;
+  const body = $('opp-body');
+  body.innerHTML = `<input type="text" id="opp-name-input" value="${esc(o.name)}" maxlength="20">
+    ${row('Life', o.life, 'life', true)}${row('Commander damage', o.cmdDmg, 'cmd', true)}
+    ${Object.entries(o.counters).map(([n, v]) => row(n, v, 'c:' + n)).join('')}
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">${['Poison', 'Energy', 'Experience', 'Rad'].filter(n => !(n in o.counters)).map(n => `<button data-add="${n}">+ ${n}</button>`).join('')}</div>
+    <div style="display:flex;gap:6px;"><input type="text" id="opp-custom" placeholder="Custom counter" maxlength="20"><button id="opp-custom-add">Add</button></div>
+    <button class="danger" onclick="removeOpponent(${o.id})">Remove from game</button>`;
+  const refresh = () => { renderAll(); openOpponent(id); };
+  body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const d = Number(b.dataset.d), k = b.dataset.k;
+    if (k === 'life') o.life += d;
+    else if (k === 'cmd') { const next = Math.max(0, o.cmdDmg + d); o.life -= next - o.cmdDmg; o.cmdDmg = next; }
+    else o.counters[k.slice(2)] = Math.max(0, o.counters[k.slice(2)] + d);
+    refresh();
+  });
+  const add = n => { n = n.trim(); if (n && !(n in o.counters)) o.counters[n] = 1; refresh(); };
+  body.querySelectorAll('[data-add]').forEach(b => b.onclick = () => add(b.dataset.add));
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { delete o.counters[b.dataset.del]; refresh(); });
+  $('opp-custom-add').onclick = () => add($('opp-custom').value);
+  $('opp-name-input').onchange = e => { o.name = e.target.value.trim() || o.name; refresh(); };
+  openModal('opp-modal');
+}
+
+/* ───────── Press-and-hold zoom, drag and drop ───────── */
+    const HOLD_MS = 420, MOVE_PX = 9;
+    let lastPointerType = "mouse";
+    let press = null;
+    let suppressClick = false;
+
+    function attachPress(el, get) {
+      el.addEventListener("pointerdown", (e) => {
+        const info = get();
+        if (e.button > 0 || press || !info.card) return;
+        press = { el, ...info, drag: info.drag ? { card: info.card, zone: info.zone } : null, id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null };
+        press.timer = setTimeout(() => { suppressClick = true; openZoom(press); endPress(); }, HOLD_MS);
+      });
+    }
+
+    function endPress() {
+      if (!press) return;
+      clearTimeout(press.timer);
+      press.ghost?.remove();
+      press.el.closest(".card-unit")?.classList.remove("drag-source");
+      document.querySelectorAll(".drop-hover").forEach(z => z.classList.remove("drop-hover"));
+      press = null;
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      if (!press || e.pointerId !== press.id) return;
+      if (!press.ghost) {
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < MOVE_PX) return;
+        clearTimeout(press.timer);
+        suppressClick = true;
+        if (!press.drag) return endPress();
+        press.ghost = press.el.cloneNode(true);
+        press.ghost.classList.add("drag-ghost");
+        press.ghost.style.width = press.el.offsetWidth + "px";
+        press.ghost.style.height = press.el.offsetHeight + "px";
+        document.body.appendChild(press.ghost);
+        press.el.closest(".card-unit")?.classList.add("drag-source");
+      }
+      press.ghost.style.left = e.clientX + "px";
+      press.ghost.style.top = e.clientY + "px";
+      document.querySelectorAll(".drop-hover").forEach(z => z.classList.remove("drop-hover"));
+      dropTarget(e.clientX, e.clientY)?.node.classList.add("drop-hover");
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!press || e.pointerId !== press.id) return;
+      const { ghost, drag } = press;
+      const target = ghost ? dropTarget(e.clientX, e.clientY) : null;
+      const under = ghost ? document.elementFromPoint(e.clientX, e.clientY)?.closest('#battlefield-flow .card-unit, #lands-flow .card-unit')?.dataset.uid : null;
+      endPress();
+      if (!ghost) return;
+      const onTable = drag.zone === 'battlefield' || drag.zone === 'lands';
+      if (onTable && under && under !== drag.card.uid) return stackOn(drag.card.uid, under);
+      if (onTable && drag.card.stack && !under && target?.zone === drag.zone) return unstack(drag.card);
+      handleDrop(drag, target);
+    });
+    window.addEventListener("pointercancel", (e) => { if (press && e.pointerId === press.id) endPress(); });
+    window.addEventListener("blur", endPress);
+
+    // Capture phase: a new press resets the flag; a click that ends a drag or hold is swallowed
+    window.addEventListener("pointerdown", (e) => { lastPointerType = e.pointerType; suppressClick = false; }, true);
+    window.addEventListener("click", (e) => {
+      if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    document.addEventListener("contextmenu", (e) => {
+      if (e.target.closest(".mtg-card, #cmd-img, #zoom, .pick-grid")) e.preventDefault();
+    });
+
+
+
+function dropTarget(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  for (const [sel, zone] of [['#gy-pile', 'graveyard'], ['#exile-pile', 'exile'], ['#cmd-box', 'command'], ['#hand-zone', 'hand'], ['#lands-zone', 'lands'], ['#battlefield-zone', 'battlefield']]) {
+    const node = el.closest(sel);
+    if (node) return { node, zone };
+  }
+  return null;
+}
+function handleDrop(drag, target) {
+  if (!target || target.zone === drag.zone) return;
+  const card = drag.card;
+  if (target.zone === 'command' && card !== state.commander) return showToast('Only your commander goes to the command zone');
+  if (drag.zone === 'command' && target.zone === 'battlefield') return castCommander();
+  if (drag.zone === 'hand' && (target.zone === 'battlefield' || target.zone === 'lands')) return playFromHand(card.uid);
+  moveCardZone(drag.zone, card.uid, target.zone);
+}
+
+let zoomCard = null, zoomZone = null, zoomArmed = false, zoomActions = [];
+function openZoom(press) {
+  const card = zoomCard = press.card;
+  zoomZone = press.zone;
+  $('zoom-img').style.display = card.image ? '' : 'none';
+  if (card.image) $('zoom-img').src = card.image;
+  $('zoom-name').textContent = card.name;
+  $('zoom-type').textContent = `${card.type_line} ${card.mana_cost || ''}`;
+  $('zoom-oracle').textContent = card.oracle_text || 'Card text is not loaded yet.';
+  const castable = (zoomZone === 'hand' && !card.isLand) || (zoomZone === 'command' && card === state.commander);
+  const ok = castable && (card.mana_cost === null || !!findPayment(card, zoomZone === 'command' ? state.commanderTax : 0));
+  $('zoom-cast').style.display = castable ? '' : 'none';
+  $('zoom-move').style.display = zoomZone === 'search' || zoomZone === 'look' ? 'none' : '';
+  if (card.image === '' && !card.token && ['graveyard', 'exile', 'look'].includes(zoomZone)) { $('zoom-img').style.display = ''; $('zoom-img').src = artOf(card); }
+  document.querySelectorAll('.take').forEach(b => { b.style.display = zoomZone === 'search' ? '' : 'none'; });
+  zoomActions = actionsFor(card, zoomZone);
+  document.querySelectorAll('.take').forEach(b => b.classList.toggle('suggested', zoomZone === 'search' && b.dataset.take === searchRule?.dest));
+  $('zoom-acts').innerHTML = zoomActions.map((a, i) => `<button class="gold" data-act="${i}">${esc(a.label)}</button>`).join('');
+  $('zoom-cast').disabled = !ok;
+  $('zoom-cast').textContent = ok ? 'Cast' : 'Not enough mana';
+  $('zoom-read').textContent = 'Read card';
+  $('zoom').classList.add('open');
+  if (!card.oracle_text) fetchCardData(card.name).then(d => {
+    if (zoomCard !== card || !d.oracle_text) return;
+    Object.assign(card, { oracle_text: d.oracle_text });
+    $('zoom-oracle').textContent = d.oracle_text;
+  });
+}
+function closeZoom() { stopReading(); $('zoom').classList.remove('open'); }
+
+/* Pick a natural voice: iPads also list robotic and joke voices, which are skipped */
+const ODD_VOICES = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Fred|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox)\b/i;
+const NICE_VOICES = ['Ava', 'Samantha', 'Evan', 'Nathan', 'Zoe', 'Allison', 'Karen', 'Daniel', 'Moira', 'Google US English', 'Microsoft Aria'];
+const stored = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} return null; };
+function voiceList() {
+  const score = v => {
+    const i = NICE_VOICES.findIndex(n => v.name.startsWith(n));
+    return (/premium|enhanced|natural|neural/i.test(v.name + v.voiceURI) ? 100 : 0) + (i < 0 ? 0 : 50 - i) + (/en[-_]US/i.test(v.lang) ? 5 : 0);
+  };
+  return (window.speechSynthesis?.getVoices?.() || []).filter(v => /^en/i.test(v.lang) && !ODD_VOICES.test(v.name)).sort((a, b) => score(b) - score(a));
+}
+function bestVoice() {
+  const list = voiceList();
+  return list.find(v => v.voiceURI === stored('deckchecker_voice')) || list[0];
+}
+function fillVoices() {
+  const list = voiceList(), chosen = bestVoice();
+  $('zoom-voice').innerHTML = list.map(v => `<option value="${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  if (chosen) $('zoom-voice').value = chosen.voiceURI;
+  document.querySelector('.voice-row').style.display = list.length ? '' : 'none';
+}
+function pickVoice(uri) { stored('deckchecker_voice', uri); stopReading(); readCard(); }
+
+/* Search the library: take cards, then shuffle when done */
+let searchTop = [], searchChip = '', searchOnly = null, searchDiscard = false, searchRule = null;
+function openSearch(only) {
+  $('search-hint').textContent = ''; searchRule = null; searchTop = []; searchOnly = only || null; searchChip = only ? 'only' : ''; searchDiscard = false;
+  $('only-chip').style.display = only ? '' : 'none';
+  if (only) $('only-chip').textContent = `Only: ${only.label}`;
+  $('lib-filter').value = ''; renderSearch(); openModal('search-modal');
+}
+function setChip(chip) { searchChip = chip; $('lib-filter').value = ''; renderSearch(); }
+function renderSearch() {
+  const q = $('lib-filter').value.trim().toLowerCase();
+  const groups = new Map();
+  state.library
+    .filter(c => searchChip === 'only' ? searchOnly.test(c) : searchChip === 'land' ? c.isLand : searchChip === 'creature' ? c.isCreature : searchChip === 'spell' ? isSpell(c) : !q || `${c.name} ${c.type_line}`.toLowerCase().includes(q))
+    .sort((a, b) => (a.isLand - b.isLand) || a.name.localeCompare(b.name))
+    .forEach(c => groups.set(c.name, [...(groups.get(c.name) || []), c]));
+  $('search-title').textContent = `Search Library (${state.library.length})` + (searchTop.length ? ` • ${searchTop.length} going on top` : '');
+  const grid = $('search-grid');
+  grid.innerHTML = groups.size ? '' : '<span style="color:#b7a58a;">No matching cards</span>';
+  groups.forEach(([card, ...rest]) => {
+    const tile = document.createElement('button');
+    tile.className = 'search-card';
+    tile.innerHTML = `<span class="search-name">${esc(card.name)}</span>${card.image ? `<img src="${esc(card.image)}" alt="${esc(card.name)}" loading="lazy" draggable="false" onerror="this.remove()">` : ''}${rest.length ? `<b>×${rest.length + 1}</b>` : ''}`;
+    tile.onclick = () => openZoom({ card, zone: 'search' });
+    grid.appendChild(tile);
+  });
+}
+function takeFromLibrary(card, where) {
+  const at = state.library.indexOf(card);
+  if (at < 0) return;
+  state.library.splice(at, 1);
+  card.tapped = false;
+  if (where === 'top') searchTop.push(card);
+  else if (where === 'hand') state.hand.push(card);
+  else if (where === 'graveyard') state.graveyard.unshift(card);
+  else if (where === 'exile') state.exile.unshift(card);
+  else {
+    card.tapped = !!searchRule?.tapped;
+    if (card.isLand) state.lands.push(card);
+    else { card.sick = card.isCreature; state.battlefield.push(card); }
+  }
+  renderAll();
+  renderSearch();
+  showToast(`${card.name} → ${where === 'top' ? 'top of library' : where}`);
+  if (where === 'battlefield') entered(card);
+}
+function finishSearch() {
+  shuffleLibrary(true);
+  state.library.unshift(...searchTop);     // first one picked ends up on top
+  searchTop = [];
+  closeModal('search-modal');
+  let dropped = null;
+  if (searchDiscard && state.hand.length) {
+    [dropped] = state.hand.splice(Math.floor(Math.random() * state.hand.length), 1);
+    state.graveyard.unshift(dropped);
+    searchDiscard = false;
+  }
+  renderAll();
+  sound('shuffle');
+  showToast(dropped ? `Shuffled. Discarded at random: ${dropped.name}` : 'Library shuffled');
+  const next = tutorQueue.shift();
+  if (next) startTutor(...next);
+}
+
+function setPanel(small) {
+  $('playmat').classList.toggle('compact', small);
+  $('panel-btn').textContent = small ? '⇤ Bigger' : 'Smaller ⇥';
+}
+function togglePanel() {
+  const small = !$('playmat').classList.contains('compact');
+  setPanel(small); stored('deckchecker_panel', small ? '1' : '0'); renderAll();
+}
+window.addEventListener('DOMContentLoaded', () => {
+  try { Object.assign(prefs, JSON.parse(stored('deckchecker_prefs')) || {}); } catch {}
+  applyPrefs();
+  setPanel(stored('deckchecker_panel') === '1');
+  fillVoices();
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
+});
+
+/* Read the zoomed card aloud with the device's own voice */
+function stopReading() { window.speechSynthesis?.cancel(); $('zoom-read').textContent = 'Read card'; }
+const SPOKEN = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green', C: 'colorless' };
+function spokenText(card) {
+  const mana = run => {
+    const parts = [...run.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+    return parts.map(p => SPOKEN[p] ? `one ${SPOKEN[p]}` : /^\d+$/.test(p) ? `${p} generic` : p === 'X' ? 'X' : p.split('/').map(q => SPOKEN[q] || q).join(' or ')).join(', ') + ' mana';
+  };
+  const clean = t => t.replace(/\([^)]*\)/g, '').replace(/\{T\}:/g, 'Tap.').replace(/\{T\}/g, 'tap').replace(/\{Q\}/g, 'untap')
+    .replace(/(?:\{[^}]+\})+:/g, m => `Pay ${mana(m)}.`).replace(/(?:\{[^}]+\})+/g, mana)
+    .replace(/\+(\d+)\/\+(\d+)/g, 'plus $1, plus $2').replace(/-(\d+)\/-(\d+)/g, 'minus $1, minus $2').replace(/\b(\d+)\/(\d+)\b/g, '$1 $2')
+    .replace(/•/g, 'Option:').replace(/\s*(—|\/\/)\s*/g, ', ').trim();
+  return [card.name, card.type_line.replace(/—/g, ','), ...(card.oracle_text || '').split('\n')]
+    .map(clean).filter(Boolean).flatMap(t => t.split(/(?<=\.)\s+/)).map(t => /[.!?"]$/.test(t) ? t : t + '.');
+}
+let speakRun = 0;
+function readCard() {
+  if (!window.speechSynthesis) { $('zoom-read').textContent = 'No voice on this device'; return; }
+  if (speechSynthesis.speaking) return stopReading();
+  const lines = spokenText(zoomCard), chosen = bestVoice(), run = ++speakRun;
+  $('zoom-read').textContent = '⏹ Stop';
+  lines.forEach((line, i) => {
+    const u = new SpeechSynthesisUtterance(line);
+    if (chosen) u.voice = chosen;
+    u.lang = chosen?.lang || 'en-US';
+    u.rate = prefs.rate; u.pitch = prefs.pitch;
+    if (i === lines.length - 1) u.onend = () => { if (run === speakRun) $('zoom-read').textContent = 'Read card'; };
+    speechSynthesis.speak(u);
+  });
+}
+
+function inspectCard(zone, uid) {
+  const card = zone === 'command' ? state.commander : state[zone]?.find(c => c.uid === uid);
+  if (!card) return;
+  $('inspect-title').textContent = card.name;
+  $('inspect-img').style.display = card.image ? '' : 'none';
+  if (card.image) $('inspect-img').src = card.image;
+  $('inspect-type').textContent = `${card.type_line} ${card.mana_cost || ''}`;
+  $('inspect-oracle').textContent = card.oracle_text || 'Card text loads from Scryfall (needs internet).';
+  const to = [['battlefield', 'To Battlefield'], ['lands', 'To Lands'], ['hand', 'To Hand'], ['graveyard', 'To Graveyard'], ['exile', 'To Exile']];
+  if (card === state.commander) to.push(['command', 'To Command Zone']);
+  $('inspect-buttons').innerHTML = `
+    <button onclick="addCounterToCard('${zone}','${uid}',1)">+1/+1 Counter</button>
+    <button onclick="addCounterToCard('${zone}','${uid}',-1)">-1 Counter</button>`
+    + (zone === 'battlefield' || zone === 'lands' ? `<button class="gold" onclick="copyAsToken('${zone}','${uid}')">Make a token copy</button>` : '')
+    + to.map(([z, label]) => `<button onclick="moveCardZone('${zone}','${uid}','${z}')">${label}</button>`).join('')
+    + (zone === 'battlefield' || zone === 'lands' ? [...state.battlefield, ...state.lands].filter(c => c !== card && c.name !== card.name && !(card.stack && c.stack === card.stack))
+      .filter((c, i, all) => !c.isLand && all.findIndex(x => (x.stack || x.uid) === (c.stack || c.uid)) === i)
+      .map(c => `<button class="gold" onclick="stackOn('${uid}','${c.uid}')">Stack on ${esc(c.name)}</button>`).join('') : '');
+  openModal('inspect-modal');
+}
+
+/* Card tile with name and Inspect / Move, like the original */
+function createCardElement(card, zone, isModal) {
+  const unit = document.createElement('div');
+  unit.className = 'card-unit' + (card.tapped ? ' tapped' : '') + (card.attacking ? ' attacking' : '');
+  const art = document.createElement('div');
+  art.className = 'mtg-card' + (card.sick && zone === 'battlefield' ? ' sick' : '');
+  art.innerHTML = `<div class="card-fallback-label">${esc(card.name)}</div>`;
+  const img = document.createElement('img');
+  img.alt = card.name;
+  img.draggable = false;
+  img.onerror = () => { img.remove(); showStatus("An image didn't load. Check your connection or ad blocker, then tap here to retry."); };
+  if (card.image) { img.src = card.image; art.appendChild(img); }
+  if (card.counters > 0) art.insertAdjacentHTML('beforeend', `<div class="counter-pill">+${card.counters}</div>`);
+  if (card.animated) { art.classList.add('facedown'); if (!card.temp) art.insertAdjacentHTML('beforeend', '<div class="animated-pill">3/3</div>'); }
+  if (card.token || card.temp) art.insertAdjacentHTML('beforeend', `<div class="animated-pill">${card.isCreature ? `${powerOf(card)}/${toughOf(card)}` : 'token'}</div>`);
+  const words = [...(card.temp?.keywords || []), ...(card.token ? card.keywords || [] : [])];
+  if (words.length) art.insertAdjacentHTML('beforeend', `<div class="kw-pill">${esc([...new Set(words)].join(', '))}</div>`);
+  if (card.luck) art.insertAdjacentHTML('beforeend', '<div class="kw-pill">luck counter</div>');
+  const name = document.createElement('div');
+  name.className = 'card-caption';
+  name.textContent = card.name;
+  const link = document.createElement('div');
+  link.className = 'card-inspect-link';
+  link.textContent = '⋯';
+  link.title = 'Inspect / Move';
+  const inspect = () => { if (isModal) closeModal('pile-modal'); inspectCard(zone, card.uid); };
+  link.onclick = inspect;
+  art.onclick = () => {
+    if (isModal) inspect();
+    else if (zone === 'hand') { if (card.isLand) playFromHand(card.uid); else openZoom({ card, zone }); }
+    else if (card.stack) openCombo(card.stack);
+    else tapCard(zone, card);
+  };
+  unit.oncontextmenu = e => { e.preventDefault(); if (lastPointerType === 'mouse') inspect(); };
+  attachPress(art, () => ({ card, zone, drag: !isModal }));
+  unit.dataset.uid = card.uid;
+  unit.append(art, name, link);
+  return unit;
+}
+/* ───────── Damage, tutors, abilities, combos and saved decks ───────── */
+const isSpell = c => /Instant|Sorcery/.test((c.animated?.type_line || c.type_line).split('//')[0]);
+const paragraphs = c => (c.oracle_text || '').split('\n').map(p => p.replace(/\([^)]*\)/g, '').trim()).filter(p => p && p !== '//');
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const selfName = c => `(?:this \\w+|it|${escRe(c.name)}|${escRe(c.name.split(/,| /)[0])})`;
+const activated = p => { const m = p.match(/^([^:"“•]{1,90}): (.+)$/); return m && /\{|Sacrifice|Pay |Discard|Remove/.test(m[1]) ? { cost: m[1], effect: m[2] } : null; };
+
+/* Questions are queued so two triggers never fight over the screen */
+let askChain = Promise.resolve();
+function ask(draw) {
+  askChain = askChain.then(() => new Promise(done => {
+    const finish = () => { closeModal('ask-modal'); done(); };
+    $('ask-buttons').innerHTML = $('ask-body').innerHTML = '';
+    draw(finish);
+    openModal('ask-modal');
+  }));
+  return askChain;
+}
+function askButton(label, cls, onTap) {
+  const b = document.createElement('button');
+  b.textContent = label; b.className = cls || ''; b.onclick = onTap;
+  $('ask-buttons').appendChild(b);
+}
+
+let notes = [], noteUndo = null;
+function note(text) {
+  if (!notes.length) setTimeout(() => {
+    const undo = noteUndo;
+    showToast(notes.join(' • '), undo && 'Undo', undo);
+    notes = []; noteUndo = null;
+  });
+  notes.push(text);
+}
+function rememberLife() {
+  if (noteUndo) return;
+  const me = state.life, them = state.opponents.map(o => [o, o.life]);
+  noteUndo = () => { state.life = me; them.forEach(([o, life]) => { o.life = life; }); renderAll(); };
+}
+function hit(who, n) {
+  if (who === 'me' || who === 'all') state.life -= n;
+  state.opponents.forEach(o => { if (who === 'opps' || who === 'all' || who === o.id) o.life -= n; });
+}
+const WHO = { opps: 'each opponent', me: 'you', all: 'everyone' };
+
+/* What does this sentence do to life totals? */
+function readEffects(text, x) {
+  const out = [];
+  const who = w => /each opponent/i.test(w) ? 'opps' : /each (player|creature and each player)/i.test(w) ? 'all' : /^you$/i.test(w) ? 'me' : 'pick';
+  for (const sentence of text.split(/(?<=\.)\s+/)) {
+    const unsure = /\b(if|unless|instead|may)\b|^•/i.test(sentence);
+    const add = (n, target, kind) => out.push({ n: /^\d+$/.test(n) ? Number(n) : n === 'X' && x !== undefined ? x : null, who: target, kind, ask: unsure });
+    for (const m of sentence.matchAll(/deals? (\d+|X) damage (divided|to (?:each opponent|each creature and each player|each player|you\b|any target|any other target|target opponent|target player|that player|target creature or player|one or two targets|one, two, or three targets))/gi))
+      add(m[1], who(m[2].replace(/^to /, '')), 'damage');
+    for (const m of sentence.matchAll(/deals? damage equal to [^.]*? to (each opponent|each player|you\b|any target|target opponent|target player)/gi))
+      add('?', who(m[1]), 'damage');
+    for (const m of sentence.matchAll(/deals? damage to (each opponent|each player|any target|target opponent|target player)[^.]*? equal to ([^.]*)/gi)) {
+      const counted = m[2].match(/number of (\w+?)s? you control/i);
+      add(counted ? String(state.battlefield.filter(c => c.type_line.includes(counted[1])).length) : '?', who(m[1]), 'damage');
+    }
+    for (const m of sentence.matchAll(/(each opponent|each player|target player|target opponent|\byou) loses? (\d+|X) life/gi))
+      add(m[2], who(m[1]), 'life');
+    for (const m of sentence.matchAll(/\byou gain (\d+) life/gi)) add(m[1], 'me', 'gain');
+  }
+  return out;
+}
+
+function runEffects(card, effects) {
+  for (let e of effects) {
+    if (e.kind === 'damage' && e.n !== null && damageFactor() > 1) e = { ...e, n: e.n * damageFactor() };
+    if (e.ask || e.n === null || e.who === 'pick') { pickTarget(card.name, e); continue; }
+    rememberLife();
+    if (e.kind === 'gain') { state.life += e.n; note(`${card.name}: you gain ${e.n}`); }
+    else { hit(e.who, e.n); note(`${card.name}: ${e.n} ${e.kind === 'life' ? 'life lost by' : 'damage to'} ${WHO[e.who]}`); }
+  }
+  if (effects.length) renderAll();
+}
+
+function pickTarget(source, effect, after) {
+  return ask(finish => {
+    let n = (effect.n ?? 1) * (effect.kind === 'damage' && effect.n === null ? damageFactor() : 1);
+    const gain = effect.kind === 'gain';
+    const show = () => { $('ask-title').textContent = `${source}: ${n} ${gain ? 'life gained' : effect.kind === 'life' ? 'life lost' : 'damage'}`; $('ask-n').textContent = n; };
+    $('ask-body').innerHTML = `<div class="stepper"><button data-d="-5">-5</button><button data-d="-1">-1</button><strong id="ask-n"></strong><button data-d="1">+1</button><button data-d="5">+5</button></div>`;
+    $('ask-body').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { n = Math.max(0, n + Number(b.dataset.d)); show(); });
+    show();
+    const go = who => {
+      rememberLife();
+      if (gain) state.life += n; else hit(who, n);
+      note(`${source}: ${n} → ${WHO[who] || state.opponents.find(o => o.id === who)?.name}`);
+      renderAll(); finish(); after?.(who);
+    };
+    if (gain) askButton('Gain it', 'success', () => go('me'));
+    else {
+      state.opponents.forEach(o => askButton(`${o.name} (${o.life})`, 'primary', () => go(o.id)));
+      if (state.opponents.length > 1) askButton('All opponents', 'gold', () => go('opps'));
+      askButton(`Me (${state.life})`, 'danger', () => go('me'));
+    }
+    askButton(effect.combat ? 'Blocked / no damage' : 'No damage (a creature, or skip)', '', finish);
+  });
+}
+
+/* Library search wording: what may be taken, how many, and where it goes */
+const COLORS = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
+const NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10 };
+const manaValue = c => [...(c.mana_cost || '').split(' // ')[0].matchAll(/\{([^}]+)\}/g)].reduce((n, [, m]) => n + (/^\d+$/.test(m) ? Number(m) : /^[XYZ]$/.test(m) ? 0 : 1), 0);
+function tutorFor(text) {
+  const m = text.match(/search(?:es)? your library for (?:(a|an|one|two|three|up to \w+|any number of) )?([^.]*?)\bcards?\b([^.]*)/i);
+  if (!m) return null;
+  const label = m[2].trim(), rest = m[3] || '';
+  const mv = rest.match(/(?:mana value|converted mana cost) (\d+)( or less| or greater)?/i);
+  const named = rest.match(/^ named ([^,.]+?)(?:,| and |$)/i);
+  const groups = label.split(/\s+or\s+|,\s*(?:or\s+)?/).map(g => g.toLowerCase().split(/\s+/).filter(Boolean)).filter(g => g.length);
+  const word = (c, w) => COLORS[w] ? (c.mana_cost || '').includes(COLORS[w])
+    : w.startsWith('non') ? !c.type_line.toLowerCase().includes(w.slice(3)) : w === 'permanent' ? !isSpell(c) : c.type_line.toLowerCase().includes(w);
+  const test = c => (!groups.length || groups.some(g => g.every(w => word(c, w))))
+    && (!mv || (/less/i.test(mv[2] || '') ? manaValue(c) <= +mv[1] : /greater/i.test(mv[2] || '') ? manaValue(c) >= +mv[1] : manaValue(c) === +mv[1]))
+    && (!named || c.name.toLowerCase() === named[1].trim().toLowerCase());
+  const dest = /onto the battlefield/i.test(text) ? 'battlefield' : /into your hand|in(?:to)? (?:your )?hand/i.test(text) ? 'hand'
+    : /into your graveyard/i.test(text) ? 'graveyard' : /on top/i.test(text) ? 'top' : /exile (?:it|them|that card)|and exile/i.test(text) ? 'exile' : '';
+  const count = !m[1] ? 1 : NUMBERS[m[1].toLowerCase()] || NUMBERS[m[1].split(' ').pop().toLowerCase()] || 0;
+  const full = [label, mv && `mana value ${mv[1]}${mv[2] || ''}`, named && `named ${named[1]}`].filter(Boolean).join(', ');
+  return { label: full, test, dest, count, tapped: /onto the battlefield tapped/i.test(text) };
+}
+let tutorQueue = [];
+function startTutor(card, text) {
+  const only = tutorFor(text);
+  if (!only) return false;
+  if (document.querySelector('#search-modal.open')) { tutorQueue.push([card, text]); return true; }
+  openSearch(only.label ? only : null);
+  searchRule = only;
+  searchDiscard = /discard a card at random/i.test(text);
+  const where = { battlefield: 'put it onto the battlefield' + (only.tapped ? ' tapped' : ''), hand: 'put it into your hand', graveyard: 'put it into your graveyard', top: 'put it on top', exile: 'exile it' }[only.dest];
+  $('search-hint').textContent = `${card.name}: take ${only.count ? only.count : 'any number'}${only.label ? ` (${only.label})` : ''}${where ? ', ' + where : ''}.${searchDiscard ? ' Then discard at random.' : ''}`;
+  note(`${card.name}: search your library`);
+  return true;
+}
+
+/* One place that carries out a piece of card text. Returns the sentences it could not do. */
+const textOf = c => c.animated ? [] : paragraphs(c).map(p => p.replace(/^[A-Z][\w' ]{2,24} — (?=When|At |Whenever)/, ''));
+const damageFactor = () => state.battlefield.reduce((n, c) => n * (c.name === 'Fiery Emancipation' ? 3 : /^(Furnace of Rath|Dictate of the Twin Gods)$/.test(c.name) ? 2 : 1), 1);
+const toNumber = (word, x) => /^x$/i.test(word) ? x || 0 : NUMBERS[word.toLowerCase()] || Number(word) || 0;
+function addMana(card, sentence, x) {
+  const m = sentence.match(/^Add ((?:\{[WUBRGC]\})+)(?:, then add ((?:\{[WUBRGC]\})+) for each card named (.+?) in (?:each|your) graveyard| for each (\w+) (?:you control|on the battlefield))?\.$/i);
+  if (!m) return false;
+  const symbols = t => [...t.matchAll(/\{(\w)\}/g)].map(v => v[1]);
+  let mana = symbols(m[1]);
+  if (m[2]) {
+    const copies = state.graveyard.filter(c => c.uid !== card.uid && c.name === m[3]).length;
+    for (let i = 0; i < copies; i++) mana = mana.concat(symbols(m[2]));
+  } else if (m[4]) {
+    const times = table().filter(c => c.type_line.toLowerCase().includes(m[4].toLowerCase())).length;
+    mana = Array.from({ length: times }, () => symbols(m[1])).flat();
+  }
+  state.pool.push(...mana);
+  note(`${card.name}: ${mana.length} mana added`);
+  return true;
+}
+function makeTokens(card, sentence, x) {
+  const m = sentence.match(/create (a|an|one|two|three|four|five|six|seven|ten|X|\d+|a number of) (tapped )?(?:(\d+)\/(\d+) )?([^.]*?)\s*tokens?\b([^.]*)/i);
+  if (!m) return false;
+  const words = m[5].split(/\s+/).filter(w => !/^(white|blue|black|red|green|colorless|and|creature|artifact|legendary)$/i.test(w));
+  const creature = /creature/i.test(m[5]);
+  if (creature && !m[3]) return false;
+  let count = toNumber(m[1], x);
+  if (/for each opponent/i.test(m[6])) count *= state.opponents.length;
+  const each = m[6].match(/for each (\w+?) you control/i) || m[6].match(/(?:equal to|where X is) the number of (\w+?)s? you control/i);
+  if (each) count = (count || 1) * table().filter(c => c.type_line.toLowerCase().includes(each[1].toLowerCase().replace(/s$/, ''))).length;
+  if (each && !count) return true;          // nothing to count, so no tokens
+  if (!count || !words.length) return false;
+  const kind = words.join(' ');
+  const made = [];
+  for (let i = 0; i < Math.min(count, 60); i++) {
+    const t = makeInstance({ name: creature ? `${kind} token` : kind, mana_cost: '', type_line: creature ? `Token Creature — ${kind}` : `Token Artifact — ${kind}`,
+      keywords: keywordsIn(m[6]), toughness: m[4] || null,
+      oracle_text: (keywordsIn(m[6]).length ? keywordsIn(m[6]).map(cap).join(', ') : kind === 'Treasure' ? '{T}, Sacrifice this artifact: Add one mana of any color.' : ''), power: m[3] || null,
+      produced: kind === 'Treasure' ? 'WUBRG' : '', image: '', isLand: false, isCreature: creature });
+    t.token = true; t.tapped = !!m[2];
+    state.battlefield.push(t); made.push(t);
+  }
+  note(`${card.name}: ${made.length} ${made[0].name}${made.length > 1 ? 's' : ''}`);
+  made.forEach(entered);
+  tokenArt(made);
+  return true;
+}
+function drawMany(n) { for (let i = Math.min(n, state.library.length); i > 0; i--) state.hand.push(state.library.shift()); }
+function perform(card, text, x) {
+  const left = [];
+  let searching = false, stole = false;
+  for (const sentence of text.split(/(?<=\.)\s+/).filter(Boolean)) {
+    let part = sentence.replace(/^[A-Z][\w' ]{2,20} — /, '').replace(/^you may (?=create)/i, '');
+    if (/^investigate\.?$/i.test(part)) part = 'Create a Clue token.';
+    if (/search(?:es)? target opponent(?:'|’)s library/i.test(part)) { stealCard(card); stole = true; continue; }
+    if (stole && /shuffles|that card|those cards/i.test(part)) continue;
+    if (/^untap target artifact/i.test(part)) { chooseCard('Untap which artifact?', table().filter(c => c.tapped && /Artifact/.test(c.type_line)), c => { c.tapped = false; renderAll(); }); continue; }
+    if (copyToken(card, part)) continue;
+    if (/^Activate only/i.test(part)) continue;
+    const counted = part.match(new RegExp(`^put (a|an|one|two|three|\\d+) \\+1\\/\\+1 counters? on ${selfName(card)}(?:\\.$| and |$)`, 'i'));
+    if (counted) {
+      card.counters += toNumber(counted[1]); note(`${card.name}: +1/+1 counter`);
+      part = part.slice(counted[0].length);
+      if (!part) continue;
+    }
+    if (vividMana(card, part) || changeStats(card, part)) continue;
+    if (common(card, part)) continue;
+    const parts = part.split(/, then /i);
+    if (parts.length === 2 && /^draw /i.test(parts[0]) && /^discard /i.test(parts[1])) {
+      const d = parts[0].match(/draw (\w+)/i), x2 = parts[1].match(/discard (\w+) cards?( at random)?/i);
+      if (d && x2) { drawMany(toNumber(d[1], x)); discardSome(toNumber(x2[1], x), !!x2[2]); continue; }
+    }
+    let done = false;
+    const unsure = /\b(if|unless|instead|may)\b/i.test(part);
+    const effects = readEffects(part, x);
+    if (effects.length) { runEffects(card, effects); done = true; }
+    if (!unsure && addMana(card, part, x)) done = true;
+    if (!unsure && makeTokens(card, part, x)) done = true;
+    const draw = !unsure && part.match(/^(?:then |you )?draw (a|one|two|three|four|five|seven|X|\d+) cards?\.?$/i);
+    if (draw) { const n = toNumber(draw[1], x); drawMany(n); note(`${card.name}: drew ${n}`); done = true; }
+    if (/search(?:es)? your library/i.test(sentence)) searching = done = true;
+    if (searching && /shuffle|put (it|that card|them|those cards)|reveal|discard a card at random/i.test(sentence)) done = true;
+    if (!done) left.push(part);
+  }
+  if (searching) startTutor(card, text);
+  renderAll();
+  return left;
+}
+
+/* Spells the simulator can't fully resolve get a hand-resolution panel */
+function manual(card, text) {
+  ask(finish => {
+    $('ask-title').textContent = `${card.name}: finish by hand`;
+    $('ask-body').textContent = text;
+    askButton('Deal damage', 'danger', () => { finish(); directDamage(card.name); });
+    askButton('Search library', 'gold', () => { finish(); openSearch(null); });
+    askButton('Draw a card', 'primary', () => { drawMany(1); renderAll(); });
+    askButton('Draw several', 'primary', () => { finish(); askNumber('Draw how many?', 'Draw', n => { drawMany(n); renderAll(); }, 2); });
+    askButton('Discard a card', '', () => { finish(); discardSome(1); });
+    askButton('Discard hand, draw 7', '', () => { finish(); discardHand(); drawMany(7); renderAll(); });
+    askButton('Return a card from graveyard', '', () => { finish(); chooseCard('Return to hand', [...state.graveyard], c => { state.graveyard.splice(state.graveyard.indexOf(c), 1); state.hand.push(c); renderAll(); }); });
+    askButton('Add mana (choose color)', '', () => { finish(); chooseMana(); });
+    askButton('Create a creature token', '', () => { finish(); askNumber('Token power and toughness', 'Create', n => { makeTokens(card, `Create a ${n}/${n} Creature creature token.`.replace('Creature creature', 'Spirit creature'), 0); renderAll(); }, 1); });
+    askButton('Done', 'success', finish);
+  });
+}
+function chooseMana() {
+  ask(finish => {
+    $('ask-title').textContent = 'Floating mana: add or empty';
+    ['W', 'U', 'B', 'R', 'G', 'C'].forEach(c => askButton(c, 'primary', () => { state.pool.push(c); renderAll(); showToast(`Added ${c}`); }));
+    askButton('Empty mana', 'danger', () => { clearPool(); finish(); });
+    askButton('Done', 'success', finish);
+  });
+}
+function askNumber(title, go, then, start = 0) {
+  ask(finish => {
+    let n = start;
+    $('ask-title').textContent = title;
+    $('ask-body').innerHTML = '<div class="stepper"><button data-d="-5">-5</button><button data-d="-1">-1</button><strong></strong><button data-d="1">+1</button><button data-d="5">+5</button></div>';
+    const show = () => { $('ask-body').querySelector('strong').textContent = n; };
+    $('ask-body').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { n = Math.max(0, n + +b.dataset.d); show(); });
+    show();
+    askButton(go, 'success', () => { finish(); then(n); });
+    askButton('Cancel', '', finish);
+  });
+}
+const directDamage = name => pickTarget(typeof name === 'string' ? name : 'Direct damage', { n: 1, who: 'pick', kind: 'damage' });
+
+/* A spell resolving, a permanent entering, a spell being cast */
+function resolveText(card, text) {
+  const left = perform(card, text, card.x || 0);
+  if (!left.length) return;
+  manual(card, `Not done automatically:\n${left.join(' ')}`);
+}
+function resolveSpell(card) {
+  const lines = paragraphs(card).filter(p => !activated(p) && !/^(When|Whenever|At |Flashback|Overload|Jump-start|Escape|Retrace|Transmute|Storm|Buyback)/.test(p));
+  if (paragraphs(card).some(p => p.startsWith('Storm'))) manual(card, 'Storm: repeat this spell once for each earlier spell this turn.');
+  if (!lines.some(p => p.startsWith('•'))) return lines.length ? resolveText(card, lines.join(' ')) : undefined;
+  ask(finish => {
+    $('ask-title').textContent = `${card.name}: choose mode(s)`;
+    $('ask-body').textContent = lines.filter(p => !p.startsWith('•')).join('\n');
+    const chosen = [];
+    lines.filter(p => p.startsWith('•')).forEach(p => askButton(p, '', e => {
+      const b = e.target, at = chosen.indexOf(p);
+      if (at < 0) chosen.push(p); else chosen.splice(at, 1);
+      b.className = at < 0 ? 'primary' : '';
+    }));
+    askButton('Resolve', 'success', () => { finish(); chosen.forEach(p => resolveText(card, p.replace(/^•\s*/, ''))); });
+  });
+}
+function castTriggers(card) {
+  for (const source of [...state.battlefield]) {
+    if (source === card) continue;
+    for (const p of textOf(source)) {
+      const m = p.match(/^Whenever you cast (?:or copy )?(an instant or sorcery|a noncreature|a creature|a white|a blue|a black|a red|a green|a) spell[^,]*,\s*(.*)$/i);
+      if (!m) continue;
+      const kind = m[1].toLowerCase();
+      if (kind === 'a' || (kind === 'a creature' && card.isCreature) || (kind === 'a noncreature' && !card.isCreature) || (kind.startsWith('an instant') && isSpell(card)) || (COLORS[kind.slice(2)] && (card.mana_cost || '').includes(COLORS[kind.slice(2)])))
+        perform(source, m[2]);
+    }
+  }
+}
+function entered(card) {
+  if (card.name === 'Chrome Mox') imprint(card);
+  for (const p of textOf(card)) {
+    const m = p.match(new RegExp(`^When(?:ever)? ${selfName(card)}(?: or another [\\w ]+?)? enters(?: the battlefield)?[^,]*,\\s*(.*)$`, 'i'));
+    if (m) perform(card, m[1], card.x || 0);
+  }
+  for (const source of [...state.battlefield]) {
+    for (const p of textOf(source)) {
+      const m = p.match(/^Whenever (?:[^,]*? or )?(another|a|an|one or more) (?:other )?(?:nontoken )?(\w+?)s?(?: you control)? enters?\b[^,]*,\s*(.*)$/i);
+      if (!m || (source === card && /another/i.test(m[1]))) continue;
+      const what = m[2].toLowerCase();
+      if (what === 'creature' ? card.isCreature : card.type_line.toLowerCase().includes(what)) perform(source, m[3]);
+    }
+  }
+}
+function diesTriggers(card) {
+  for (const p of paragraphs(card)) {
+    const m = p.match(new RegExp(`^When(?:ever)? ${selfName(card)} (?:dies|is put into a graveyard from the battlefield)[^,]*,\\s*(.*)$`, 'i'));
+    if (m) perform(card, m[1]);
+  }
+}
+
+/* Lands that hurt when tapped, and fetch lands */
+function painOf(card) {
+  const lines = paragraphs(card), text = lines.join('\n');
+  const m = text.match(/\{T\}[^:\n]*: Add [^\n]*?deals (\d+) damage to you/i) || text.match(/becomes tapped, it deals (\d+) damage to you/i);
+  return m && !lines.some(p => /^\{T\}: Add \{C\}\.$/.test(p)) ? Number(m[1]) : 0;
+}
+function setTapped(card, tapped) {
+  if (card.tapped === tapped) return;
+  card.tapped = tapped;
+  if (tapped) {
+    const n = painOf(card);
+    if (n) { rememberLife(); state.life -= n; card.pained = n; note(`${card.name}: ${n} damage to you`); }
+  } else {
+    card.attacking = false;
+    if (card.pained) { state.life += card.pained; delete card.pained; }
+  }
+}
+const isFetch = c => c.isLand && !c.produced && /Sacrifice [^:]*: Search your library/i.test(c.oracle_text || '');
+function crackFetch(card) {
+  const at = state.lands.indexOf(card);
+  if (at < 0) return;
+  state.lands.splice(at, 1);
+  delete card.stack;
+  state.graveyard.unshift(card);
+  if (/Pay 1 life/i.test(card.oracle_text)) state.life -= 1;
+  renderAll();
+  startTutor(card, card.oracle_text);
+}
+
+/* Mana in the pool (from rituals and combos) pays first */
+function usePool({ pips, generic }) {
+  const pool = [...state.pool];
+  let left = pips.filter(p => { const i = pool.findIndex(c => p.includes(c)); if (i < 0) return true; pool.splice(i, 1); return false; });
+  while (generic > 0 && pool.length) { pool.pop(); generic--; }
+  if (state.infinite) { generic = 0; left = left.filter(p => !p.includes('C')); }
+  return { pips: left, generic, pool };
+}
+const sacrificed = c => c.name === 'Lotus Petal' || c.name === 'Treasure';
+function tapFor(taps) {
+  taps.forEach(c => {
+    if (!sacrificed(c)) return setTapped(c, true);
+    const zone = state[zoneOf(c.uid)];
+    zone.splice(zone.indexOf(c), 1);
+    if (!c.token) state.graveyard.unshift(c);
+  });
+}
+function payCost(cost) {
+  const plan = planPayment(cost, 0, 0);
+  if (!plan) return false;
+  spend(plan);
+  return true;
+}
+
+/* Buttons shown when zooming a card on the table */
+const isAnimator = c => /note the name of target instant or sorcery card in your graveyard/i.test(c.oracle_text || '');
+const loyalty = p => { const m = p.match(/^([+−-]?\d+): (.+)$/); return m && { cost: m[1], effect: m[2], loyal: Number(m[1].replace('−', '-')) }; };
+const abilitiesOf = c => textOf(c).map(p => activated(p) || (/Planeswalker/.test(c.type_line) && loyalty(p))).filter(Boolean);
+const isPlainMana = a => a.cost === '{T}' && /^Add /.test(a.effect);
+const costLabel = a => a.loyal !== undefined ? a.cost : a.cost.replace(/\{T\}/g, 'Tap').replace(/[{}]/g, '');
+function actionsFor(card, zone) {
+  const acts = [];
+  const keyword = (word) => paragraphs(card).map(p => p.match(new RegExp(`^${word}(?: |—)((?:\\{[^}]+\\})+)`, 'i'))).find(Boolean)?.[1];
+  if (zone === 'hand') {
+    if (keyword('Transmute')) acts.push({ label: 'Transmute', run: () => handAbility(card, keyword('Transmute'), `Search your library for a card with mana value ${manaValue(card)}, reveal it, put it into your hand, then shuffle.`) });
+    if (keyword('Cycling')) acts.push({ label: 'Cycle', run: () => handAbility(card, keyword('Cycling'), 'Draw a card.') });
+    for (const p of paragraphs(card)) {
+      const a = activated(p);
+      if (a && /Discard (this card|${escRe(card.name)})/i.test(a.cost)) acts.push({ label: `Discard: ${costLabel(a).split(',')[0]}`, run: () => handAbility(card, (a.cost.match(/\{[^}]+\}/g) || []).join(''), a.effect) });
+    }
+    return acts;
+  }
+  if (zone === 'graveyard') {
+    const back = keyword('Flashback');
+    if (back) acts.push({ label: 'Cast with Flashback', run: () => flashback(card, back) });
+    if (isSpell(card) && state.battlefield.some(isAnimator)) acts.push({ label: 'Animate with Magar (1 B R)', run: () => animate(card) });
+    return acts;
+  }
+  if (zone === 'exile') return card.stolen || card.playable === state.turn ? [{ label: 'Play from exile', run: () => playFromExile(card) }] : [];
+  if (zone !== 'battlefield' && zone !== 'lands') return [];
+  if (card.animated) return [];        // attack with it: the free copy is automatic
+  if (isAnimator(card)) acts.push({ label: 'Animate a spell (1 B R)', run: animateSpell });
+  if (isFetch(card)) acts.push({ label: 'Fetch a land', run: () => crackFetch(card) });
+  else abilitiesOf(card).filter(a => !(isAnimator(card) && /Note the name/.test(a.effect))).forEach(a =>
+    acts.push({ label: isPlainMana(a) ? `Tap for mana: ${a.effect.replace(/\.$/, '').replace(/^Add /, '').replace(/[{}]/g, '')}` : `${costLabel(a)}: ${a.effect.length > 70 ? a.effect.slice(0, 68) + '…' : a.effect}`, run: () => useAbility(card, a) }));
+  const loose = textOf(card).filter(p => !activated(p)).flatMap(p => readEffects(p)).filter(e => e.kind !== 'gain');
+  if (loose.length) acts.push({ label: 'Deal its damage', run: () => pickTarget(card.name, loose[0]) });
+  return acts;
+}
+
+/* Tapping a card on the table: attack, pick an ability, or simply turn it */
+function tapCard(zone, card) {
+  const turn = () => toggleCardTap(zone, card.uid);
+  if (card.tapped && !abilitiesOf(card).some(a => !/\{T\}/.test(a.cost))) return turn();
+  const acts = actionsFor(card, zone);
+  const creature = zone === 'battlefield' && card.isCreature;
+  const special = creature ? acts.length : abilitiesOf(card).some(a => !isPlainMana(a)) && !isFetch(card);
+  const canAttack = creature && !card.tapped && (!card.sick || hasWord(card, 'Haste')) && state.opponents.length;
+  if (!creature && !special) return turn();
+  ask(finish => {
+    $('ask-title').textContent = card.animated ? `${card.name} (face down 3/3)` : card.name;
+    if (creature && !canAttack && !card.tapped) $('ask-body').textContent = 'Summoning sickness: it can attack next turn.';
+    if (canAttack) state.opponents.forEach(o => askButton(`Attack ${o.name} (${o.life}) for ${powerOf(card)}`, 'danger', () => { finish(); attack([[card, o.id]]); }));
+    if (canAttack) askButton('Attack, but it gets blocked', '', () => { finish(); attack([[card, 'blocked']]); });
+    acts.forEach(a => askButton(a.label, 'gold', () => { finish(); a.run(); }));
+    askButton(card.tapped ? 'Untap' : 'Just tap it', '', () => { finish(); turn(); });
+    askButton('Look at card', '', () => { finish(); openZoom({ card, zone }); });
+    askButton('Cancel', '', finish);
+  });
+}
+function flashback(card, cost) {
+  if (!payCost(cost)) return showToast('Not enough mana');
+  state.graveyard.splice(state.graveyard.indexOf(card), 1);
+  state.exile.unshift(card);
+  card.x = 0;
+  renderAll();
+  castTriggers(card);
+  resolveSpell(card);
+}
+function playFromExile(card) {
+  if (card.isLand && state.landPlayedThisTurn) return showToast('1 land per turn already played');
+  state.exile.splice(state.exile.indexOf(card), 1);
+  state.hand.push(card);
+  playFromHand(card.uid);
+  if (state.hand.includes(card) && !/\{X\}/.test(card.mana_cost || '')) { state.hand.splice(state.hand.indexOf(card), 1); state.exile.unshift(card); renderAll(); }
+}
+
+/* Choose one of your cards, shown with its picture */
+function chooseCard(title, list, then) {
+  if (!list.length) return showToast('Nothing to choose');
+  ask(finish => {
+    $('ask-title').textContent = title;
+    const grid = document.createElement('div');
+    grid.className = 'pick-grid';
+    list.forEach(c => {
+      const cell = document.createElement('div'), b = document.createElement('button'), z = document.createElement('button');
+      b.className = 'search-card';
+      b.innerHTML = `<span class="search-name">${esc(c.name)}</span>${artOf(c) && !c.animated ? `<img src="${esc(artOf(c))}" alt="" draggable="false" onerror="this.remove()">` : ''}`;
+      b.onclick = () => { finish(); then(c); };
+      attachPress(b, () => ({ card: c, zone: 'look' }));
+      z.textContent = '🔍 Zoom'; z.className = 'zoom-pick';
+      z.onclick = () => openZoom({ card: c, zone: 'look' });
+      cell.append(b, z);
+      grid.appendChild(cell);
+    });
+    $('ask-buttons').appendChild(grid);
+    askButton('Cancel', '', finish);
+  });
+}
+function discardCard(c) { state.hand.splice(state.hand.indexOf(c), 1); state.graveyard.unshift(c); renderAll(); }
+function discardHand() { state.graveyard.unshift(...state.hand.splice(0)); }
+function discardSome(n, random) {
+  if (n <= 0 || !state.hand.length) return;
+  if (random) { discardCard(state.hand[Math.floor(Math.random() * state.hand.length)]); return discardSome(n - 1, true); }
+  chooseCard(`Discard ${n} card${n > 1 ? 's' : ''}`, [...state.hand], c => { discardCard(c); discardSome(n - 1); });
+}
+function exileTop(n) {
+  const cards = state.library.splice(0, n);
+  cards.forEach(c => { c.playable = state.turn; });
+  state.exile.unshift(...cards);
+}
+
+/* Common card wording handled without asking */
+function common(card, sentence) {
+  const t = sentence.trim();
+  let m;
+  if ((m = t.match(/^(?:each player|you)? ?discards? (?:their|your) hand, (?:then )?draws? (\w+) cards?\.?$/i))) {
+    discardHand(); drawMany(toNumber(m[1])); note(`${card.name}: new hand of ${state.hand.length}`); return true;
+  }
+  if (/discards? (?:their|your) hand, then draws? (?:that many|cards equal to)/i.test(t)) {
+    const had = state.hand.length;
+    askNumber(`${card.name}: draw how many?`, 'Discard hand and draw', n => { discardHand(); drawMany(n); renderAll(); }, had);
+    return true;
+  }
+  if ((m = t.match(/shuffles? (?:their|your) hand and graveyard into (?:their|your) library, then draws? (\w+) cards?/i))) {
+    const keep = state.graveyard.filter(c => c === card);
+    state.library.push(...state.hand.splice(0), ...state.graveyard.filter(c => c !== card));
+    state.graveyard = keep; shuffleLibrary(true); drawMany(toNumber(m[1])); note(`${card.name}: shuffled and drew`); return true;
+  }
+  if ((m = t.match(/^(?:then |you )?discard (a|one|two|three|\d+) cards?( at random)?\.?$/i))) { discardSome(toNumber(m[1]), !!m[2]); return true; }
+  if ((m = t.match(/^(?:you )?exile the top (?:(\w+) )?cards? of your library/i))) { exileTop(m[1] ? toNumber(m[1]) || 1 : 1); note(`${card.name}: exiled, tap the Exile pile to play`); return true; }
+  if (/^(?:until [^,]+, )?you may (?:play|cast) (?:it|them|that card|those cards|cards exiled)/i.test(t)) return true;
+  if ((m = t.match(/^add (one|two|three) mana of any (?:one )?color\b/i))) {
+    const n = toNumber(m[1]);
+    ask(finish => { $('ask-title').textContent = `${card.name}: add ${n} of which color?`;
+      ['W', 'U', 'B', 'R', 'G'].forEach(c => askButton(c, 'primary', () => { finish(); for (let i = 0; i < n; i++) state.pool.push(c); renderAll(); })); });
+    return true;
+  }
+  if ((m = t.match(/^add (\{[WUBRGC]\}) for each .*opponent/i))) {
+    askNumber(`${card.name}: how much mana?`, 'Add', n => { for (let i = 0; i < n; i++) state.pool.push(m[1][1]); renderAll(); }, 7); return true;
+  }
+  if ((m = t.match(/^return (?:up to one )?(?:target )?(.*?)\bcard from your graveyard to (your hand|the battlefield)/i))) {
+    const words = m[1].toLowerCase().split(/\s+or\s+|\s+/).filter(w => /^(instant|sorcery|creature|artifact|land|enchantment|goblin)$/.test(w));
+    chooseCard(`${card.name}: return which card?`, state.graveyard.filter(c => c !== card && (!words.length || words.some(w => c.type_line.toLowerCase().includes(w)))), c => {
+      state.graveyard.splice(state.graveyard.indexOf(c), 1);
+      if (/hand/i.test(m[2])) state.hand.push(c); else { c.sick = c.isCreature; state.battlefield.push(c); entered(c); }
+      renderAll();
+    });
+    return true;
+  }
+  if ((m = t.match(/^(?:you )?mills? (\w+) cards?\.?$/i))) { state.graveyard.unshift(...state.library.splice(0, toNumber(m[1]))); return true; }
+  if (new RegExp(`^untap ${selfName(card)}\\.?$`, 'i').test(t)) { card.tapped = false; return true; }
+  if (/^untap all lands you control/i.test(t)) { state.lands.forEach(l => { l.tapped = false; }); return true; }
+  if (/^take an extra turn/i.test(t)) { note(`${card.name}: extra turn — press New Turn`); return true; }
+  if (/^(counter|destroy|exile) target (?!card from your)/i.test(t) && !/you control|your /i.test(t)) { note(`${card.name}: affects an opponent's card`); return true; }
+  return false;
+}
+function handAbility(card, cost, effect) {
+  if (cost && !payCost(cost)) return showToast('Not enough mana');
+  state.hand.splice(state.hand.indexOf(card), 1);
+  state.graveyard.unshift(card);
+  renderAll();
+  perform(card, effect);
+}
+function useAbility(card, a) {
+  const zone = zoneOf(card.uid);
+  if (!zone) return;
+  if (a.loyal !== undefined) {
+    if (card.counters + a.loyal < 0) return showToast('Not enough loyalty (set it with +1/+1 counters)');
+    card.counters += a.loyal; renderAll(); return resolveText(card, a.effect);
+  }
+  if (isPlainMana(a) && manaSource(card)) return toggleCardTap(zone, card.uid);
+  const once = /only once each turn/i.test(a.effect);
+  if (once && card.used === state.turn) return showToast(`${card.name}: already used this turn`);
+  const tap = /\{T\}/.test(a.cost);
+  const counter = /Remove a \+1\/\+1 counter/i.test(a.cost);
+  if (counter && !card.counters) return showToast(`${card.name} has no +1/+1 counters`);
+  if (tap && (card.tapped || (card.sick && card.isCreature))) return showToast(card.tapped ? `${card.name} is already tapped` : `${card.name} has summoning sickness`);
+  const own = new RegExp(`Sacrifice ${selfName(card)}`, 'i').test(a.cost);
+  const other = !own && a.cost.match(/Sacrifice (?:a|an|another) (\w+)/i);
+  const victims = other ? [...state.battlefield, ...state.lands].filter(c => (!/another/i.test(other[0]) || c !== card) && (other[1].toLowerCase() === 'permanent' || c.type_line.toLowerCase().includes(other[1].toLowerCase()))) : [];
+  if (other && !victims.length) return showToast(`No ${other[1]} to sacrifice`);
+  const discard = a.cost.match(/Discard (a|two) cards?/i);
+  if (discard && state.hand.length < toNumber(discard[1])) return showToast('Not enough cards to discard');
+  const mana = (a.cost.match(/\{[^}]+\}/g) || []).filter(x => x !== '{T}' && x !== '{Q}').join('');
+  const was = card.tapped;
+  if (tap) card.tapped = true;     // so it can't also pay for itself
+  if (mana && !payCost(mana)) { card.tapped = was; return showToast('Not enough mana'); }
+  if (once) card.used = state.turn;
+  if (counter) card.counters -= 1;
+  const life = a.cost.match(/Pay (\d+) life/i);
+  if (life) state.life -= Number(life[1]);
+  const finishCost = () => {
+    if (/Discard your hand/i.test(a.cost)) discardHand();
+    if (discard) discardSome(toNumber(discard[1]));
+    if (own) moveCardZone(zoneOf(card.uid), card.uid, 'graveyard');
+    renderAll();
+    resolveText(card, a.effect);
+  };
+  if (other) return chooseCard(`Sacrifice which ${other[1]}?`, victims, v => { moveCardZone(zoneOf(v.uid), v.uid, 'graveyard'); finishCost(); });
+  finishCost();
+}
+
+/* Magar: a spell in the graveyard comes back as a 3/3 */
+function animate(spell) {
+  if (!payCost('{1}{B}{R}')) return showToast('Not enough mana (1 B R)');
+  state.graveyard.splice(state.graveyard.indexOf(spell), 1);
+  spell.animated = { type_line: spell.type_line, power: spell.power };
+  Object.assign(spell, { type_line: 'Creature', power: '3', isCreature: true, sick: true, tapped: false });
+  state.battlefield.push(spell);
+  renderAll();
+  showToast(`${spell.name} is now a 3/3 creature`);
+  entered(spell);
+}
+function animateSpell() { chooseCard('Animate which spell?', state.graveyard.filter(isSpell), animate); }
+function castCopy(creature) {       // Magar: combat damage to a player = a free copy of the spell
+  const spell = { ...creature, uid: creature.uid + '-copy', type_line: creature.animated.type_line, isCreature: false, x: 0 };
+  delete spell.animated; delete spell.temp;
+  note(`Free copy of ${spell.name}`);
+  castTriggers(spell);
+  resolveSpell(spell);
+}
+function wakeDown(card) {          // an animated spell that leaves the battlefield is exiled
+  Object.assign(card, card.animated, { isCreature: false, sick: false });
+  delete card.animated;
+}
+
+/* Stacking cards to make a combo */
+const zoneOf = uid => ['battlefield', 'lands'].find(z => state[z].some(c => c.uid === uid));
+function stackOn(uid, ontoUid) {
+  const from = zoneOf(uid), to = zoneOf(ontoUid);
+  if (!from || !to || uid === ontoUid) return;
+  const card = state[from].find(c => c.uid === uid), onto = state[to].find(c => c.uid === ontoUid);
+  if (card.stack && card.stack === onto.stack) return;
+  state[from].splice(state[from].indexOf(card), 1);
+  onto.stack ||= 's' + onto.uid;
+  card.stack = onto.stack;
+  let last = state[to].indexOf(onto);
+  state[to].forEach((c, i) => { if (c.stack === onto.stack) last = i; });
+  state[to].splice(last + 1, 0, card);
+  closeModal('inspect-modal');
+  renderAll();
+  showToast('Stacked. Tap the pile to run the combo');
+}
+function unstack(card) { delete card.stack; renderAll(); }
+function renderZone(flow, zone) {
+  const seen = new Set();
+  flow.innerHTML = '';
+  state[zone].forEach(card => {
+    if (!card.stack) return flow.appendChild(createCardElement(card, zone, false));
+    if (seen.has(card.stack)) return;
+    seen.add(card.stack);
+    const group = state[zone].filter(c => c.stack === card.stack);
+    if (group.length < 2) { delete card.stack; return flow.appendChild(createCardElement(card, zone, false)); }
+    const pile = document.createElement('div');
+    pile.className = 'stack';
+    pile.style.setProperty('--n', group.length);
+    group.forEach((c, i) => { const el = createCardElement(c, zone, false); el.style.setProperty('--i', i); pile.appendChild(el); });
+    pile.insertAdjacentHTML('beforeend', '<span class="stack-badge">✦ COMBO</span>');
+    flow.appendChild(pile);
+  });
+}
+
+const MONOLITHS = { 'Grim Monolith': [3, 4], 'Basalt Monolith': [3, 3] };
+function manaLoop(group) {
+  const rock = group.find(c => MONOLITHS[c.name]);
+  if (!rock) return null;
+  const has = n => group.some(c => c.name === n), inPlay = n => state.battlefield.some(c => c.name.startsWith(n));
+  let [make, untap] = MONOLITHS[rock.name];
+  if (has('Power Artifact')) untap = Math.max(1, untap - 2);
+  if (inPlay('Zirda')) untap = Math.max(1, untap - 2);
+  if (inPlay('Forsaken Monument')) make += 1;
+  const rings = has('Rings of Brighthearth');
+  const spend = untap + (rings ? 2 : 0), gain = (rings ? 2 : 1) * make;
+  return { rock, gain, spend, start: Math.max(0, spend - (rock.tapped ? 0 : make)) };
+}
+function openCombo(id) {
+  const group = [...state.battlefield, ...state.lands].filter(c => c.stack === id);
+  if (!group.length) return closeModal('combo-modal');
+  const body = $('combo-body');
+  body.innerHTML = '<div class="combo-cards"></div><div id="combo-result"></div>';
+  group.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'search-card';
+    b.innerHTML = `<span class="search-name">${esc(c.name)}</span>${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.name)}" draggable="false">` : ''}`;
+    b.onclick = () => { closeModal('combo-modal'); openZoom({ card: c, zone: zoneOf(c.uid) }); };
+    body.firstChild.appendChild(b);
+  });
+  const out = $('combo-result');
+  const loop = manaLoop(group);
+  if (loop) {
+    const net = loop.gain - loop.spend;
+    out.innerHTML = `<p class="${net > 0 ? 'good' : 'bad'}">${net > 0 ? `INFINITE MANA: each loop makes ${loop.gain} and costs ${loop.spend}.` : `Not infinite: each loop makes ${loop.gain} and costs ${loop.spend}. Basalt Monolith + Rings of Brighthearth does it, or a Monolith + Power Artifact.`}</p>`;
+    if (net > 0) {
+      const go = document.createElement('button');
+      go.className = 'success big';
+      go.textContent = loop.start ? `Start combo (needs ${loop.start} other mana)` : 'Start combo';
+      go.onclick = () => {
+        const wasTapped = loop.rock.tapped;
+        loop.rock.tapped = true;
+        const need = usePool({ pips: [], generic: loop.start }), taps = solvePayment(need, false);
+        if (!taps) { loop.rock.tapped = wasTapped; return showToast(`You need ${loop.start} more untapped mana to start`); }
+        tapFor(taps);
+        state.pool = need.pool;
+        state.infinite = true;
+        closeModal('combo-modal');
+        renderAll();
+        note('∞ colorless mana until you pass the turn');
+      };
+      out.appendChild(go);
+    }
+  }
+  const auto = kind => group.flatMap(c => paragraphs(c).flatMap(p => readEffects(activated(p)?.effect || p))).filter(kind).reduce((n, e) => n + (e.n || 0), 0);
+  const fields = [['dmg', 'Damage to each opponent', auto(e => e.kind !== 'gain' && e.who !== 'me')], ['life', 'Life you gain', auto(e => e.kind === 'gain')], ['mana', 'Colorless mana', 0], ['draw', 'Cards you draw', 0]];
+  out.insertAdjacentHTML('beforeend', `<div class="loop-title">Run any loop: what does ONE loop do?</div>
+    ${fields.map(([k, label, v]) => `<label class="loop-row">${label}<input type="number" inputmode="numeric" min="0" id="loop-${k}" value="${v}"></label>`).join('')}
+    <div class="loop-run"><button class="primary" data-x="1">Run ×1</button><button class="primary" data-x="10">×10</button><button class="gold" data-x="100">×100</button></div>`);
+  out.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+    const x = Number(b.dataset.x), v = k => Math.max(0, Number($('loop-' + k).value) || 0) * x;
+    rememberLife();
+    hit('opps', v('dmg'));
+    state.life += v('life');
+    for (let i = 0; i < v('mana'); i++) state.pool.push('C');
+    for (let i = Math.min(v('draw'), state.library.length); i > 0; i--) state.hand.push(state.library.shift());
+    renderAll();
+    note(`Loop ×${x} done`);
+  });
+  $('combo-split').onclick = () => { group.forEach(c => delete c.stack); closeModal('combo-modal'); renderAll(); };
+  openModal('combo-modal');
+}
+
+/* ───────── Gemstone Caverns, Chrome Mox, Vivi, stat changes and tokens ───────── */
+function markOpeningHand() {
+  state.library.forEach(c => { delete c.opening; });
+  state.hand.forEach(c => { c.opening = true; });
+}
+const openingGemstone = () => state.turn === 1 && !state.lands.length && !state.battlefield.length
+  && state.hand.find(c => c.opening && c.name === 'Gemstone Caverns');
+function startGemstone() {
+  const gem = openingGemstone();
+  if (!gem) return;
+  chooseCard('Gemstone Caverns: exile which card from your hand?', state.hand.filter(c => c !== gem), out => {
+    state.hand.splice(state.hand.indexOf(out), 1);
+    state.exile.unshift(out);
+    state.hand.splice(state.hand.indexOf(gem), 1);
+    gem.luck = true; gem.tapped = false;
+    state.lands.push(gem);            // does not use your land drop
+    renderAll();
+  });
+}
+// shrink a photo so it can be kept as the card's picture
+async function readPhoto(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.src = url;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.min(500, img.width);
+  canvas.height = Math.round(img.height * canvas.width / img.width);
+  canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+function stealCard(source) {
+  ask(finish => {
+    let photo = '', open = true;
+    $('ask-title').textContent = `${source.name}: which card did you take?`;
+    $('ask-body').innerHTML = `<input type="text" id="steal-name" placeholder="Card name"><label style="display:block;margin-top:10px;">Or photograph it<br><input type="file" id="steal-photo" accept="image/*"></label><img id="steal-view" class="steal-photo" hidden alt=""><div id="steal-status"></div>`;
+    $('steal-photo').onchange = async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try { photo = await readPhoto(file); } catch { return showToast('Could not open that picture'); }
+      if (!open) return;
+      $('steal-view').src = photo; $('steal-view').hidden = false;
+      $('steal-status').textContent = 'Reading the name...';
+      try {
+        await loadOcr();
+        const { data: { text } } = await Tesseract.recognize(photo, 'eng');
+        const guess = text.split('\n').map(l => l.replace(/[^a-zA-Z ,'-]/g, '').trim()).find(l => l.length > 3);
+        if (!open || !$('steal-name')) return;
+        if (guess && !$('steal-name').value) $('steal-name').value = guess;
+        $('steal-status').textContent = 'Check the name, then tap Take it.';
+      } catch { if (open && $('steal-status')) $('steal-status').textContent = 'Type the name, or keep just the photo.'; }
+    };
+    askButton('Take it', 'success', async () => {
+      const name = $('steal-name').value.trim();
+      if (!name && !photo) return showToast('Type a name or add a photo');
+      open = false; finish();
+      const data = await fetchCardData(name || 'Stolen card');
+      const card = makeInstance({ ...data, image: data.image || photo });
+      card.stolen = true;
+      state.exile.unshift(card);
+      renderAll();
+      showToast(`${card.name} is in your Exile pile: tap it there to play it`);
+    });
+    askButton('Cancel', '', () => { open = false; finish(); });
+  });
+}
+const colorsOf = c => [...new Set((c.mana_cost || '').match(/[WUBRG]/g) || [])].join('');
+const amberColors = () => [...new Set(state.battlefield.filter(c => /Legendary.*(Creature|Planeswalker)/.test(c.type_line)).map(colorsOf).join(''))].join('');
+function imprint(mox) {
+  const list = state.hand.filter(c => !c.isLand && !/Artifact/.test(c.type_line));
+  if (list.length) chooseCard('Chrome Mox: exile a card to imprint', list, c => {
+    state.hand.splice(state.hand.indexOf(c), 1);
+    state.exile.unshift(c);
+    mox.imprint = colorsOf(c);
+    renderAll();
+  });
+}
+function vividMana(card, sentence) {
+  const m = sentence.match(/^Add X mana in any combination of \{([WUBRG])\} and\/or \{([WUBRG])\}, where X is .*power\.?$/i);
+  if (!m) return false;
+  const total = powerOf(card);
+  if (!total) { note(`${card.name}: power is 0, no mana`); return true; }
+  ask(finish => {
+    $('ask-title').textContent = `${card.name}: add ${total} mana`;
+    for (let i = total; i >= 0; i--) askButton([i && `${i} × ${m[1]}`, total - i && `${total - i} × ${m[2]}`].filter(Boolean).join(' + '), 'primary', () => {
+      finish(); state.pool.push(...Array(i).fill(m[1]), ...Array(total - i).fill(m[2])); renderAll();
+    });
+  });
+  return true;
+}
+const KEYWORDS = ['flying', 'vigilance', 'haste', 'hexproof', 'trample', 'lifelink', 'deathtouch', 'first strike', 'double strike', 'menace', 'reach', 'indestructible', 'infect', 'defender'];
+const keywordsIn = text => KEYWORDS.filter(k => new RegExp(`\\b${k}\\b`, 'i').test(text || ''));
+const cap = w => w[0].toUpperCase() + w.slice(1);
+// "target creature you control becomes ... 3/4 and gains flying", "gets +2/+2", "gains haste"
+function changeStats(card, sentence) {
+  const text = sentence.replace(/until end of turn,? ?/i, '').trim();
+  const m = text.match(/^(?:then )?(target (?:\w+ )?creature(?: you control)?|creatures you control) (becomes?|gets?|gains?|has|have) (.*)$/i);
+  if (!m || /\b(if|unless|instead|may)\b|["“]/i.test(text)) return false;
+  const base = m[3].match(/base power and toughness (\d+)\/(\d+)/i), plus = m[3].match(/^\+(\d+)\/\+(\d+)/);
+  const words = keywordsIn(m[3]);
+  if (!base && !plus && !words.length) return false;
+  const apply = c => {
+    c.temp ||= { keywords: [] };
+    if (base) c.temp.base = [+base[1], +base[2]];
+    if (plus) c.temp.plus = [(c.temp.plus?.[0] || 0) + +plus[1], (c.temp.plus?.[1] || 0) + +plus[2]];
+    c.temp.keywords.push(...words);
+  };
+  const list = state.battlefield.filter(c => c.isCreature);
+  if (!list.length) showToast(`${card.name}: you have no creature`);
+  else if (/^creatures/i.test(m[1])) list.forEach(apply);
+  else if (list.length === 1) apply(list[0]);
+  else chooseCard(`${card.name}: which creature?`, list, c => { apply(c); renderAll(); });
+  return true;
+}
+// Token pictures come from Scryfall; the token works without one
+const tokenPictures = {};
+async function tokenArt(list) {
+  const t = list[0], name = t.name.replace(/ token$/i, '');
+  const q = `is:token !"${name}"` + (t.isCreature && t.power != null ? ` pow=${t.power} tou=${t.toughness ?? t.power}` : '');
+  try {
+    tokenPictures[q] ||= scryfall(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}`).then(r => r.ok ? r.json() : null)
+      .then(j => j?.data?.[0]?.image_uris?.normal || j?.data?.[0]?.card_faces?.[0]?.image_uris?.normal || '');
+    const image = await tokenPictures[q];
+    if (image) { list.forEach(c => { c.image = image; }); renderAll(); }
+  } catch { delete tokenPictures[q]; }
+}
+function copyToken(card, sentence) {
+  if (!/^create a (?:tapped )?token that(?:'|’)s a copy of (?:target|another target) .*creature you control/i.test(sentence) || /\b(if|unless|instead)\b/i.test(sentence)) return false;
+  chooseCard(`${card.name}: copy which creature?`, state.battlefield.filter(c => c.isCreature && (c !== card || !/another/i.test(sentence))), c => copyAsToken('battlefield', c.uid));
+  return true;
+}
+// "At the beginning of combat / your end step", and "whenever a creature you control dies"
+function runStep(pattern) {
+  [...state.battlefield].forEach(c => textOf(c).forEach(p => { const m = p.match(pattern); if (m) perform(c, m[1]); }));
+}
+function deathWatch(dead) {
+  if (!dead.isCreature) return;
+  [...state.battlefield].forEach(source => textOf(source).forEach(p => {
+    const m = p.match(/^Whenever (?:[^,]*? or )?(a|another|one or more)(?: other)? (nontoken )?creatures?(?: you control)? dies?\b[^,]*,\s*(.*)$/i);
+    if (m && !(m[2] && dead.token) && source !== dead) perform(source, m[3]);
+  }));
+}
+function addTokens(data, count) {
+  const made = [];
+  for (let i = 0; i < count; i++) {
+    const t = makeInstance(data);
+    t.token = true;
+    state.battlefield.push(t); made.push(t);
+  }
+  renderAll();
+  made.forEach(entered);
+  renderAll();
+  return made;
+}
+function tokenMaker() {
+  ask(finish => {
+    $('ask-title').textContent = 'Make tokens';
+    $('ask-body').innerHTML = `<div class="token-form"><input type="text" id="tk-name" value="Goblin" placeholder="Name"><input type="text" id="tk-pt" value="1/1" placeholder="Power/toughness"><input type="text" id="tk-kw" placeholder="Keywords (flying, haste)"><input type="text" id="tk-n" value="1" inputmode="numeric" placeholder="How many"></div>`;
+    askButton('Create', 'success', () => {
+      const name = $('tk-name').value.trim() || 'Creature', [p, t] = ($('tk-pt').value.match(/\d+/g) || ['1', '1']);
+      const words = keywordsIn($('tk-kw').value), n = Math.min(60, Math.max(1, parseInt($('tk-n').value, 10) || 1));
+      finish();
+      tokenArt(addTokens({ name: `${name} token`, mana_cost: '', type_line: `Token Creature — ${name}`, oracle_text: words.map(cap).join(', '), keywords: words,
+        power: p, toughness: t ?? p, produced: '', image: '', isLand: false, isCreature: true }, n));
+    });
+    askButton('Treasure', 'gold', () => { finish(); makeTokens({ name: 'Treasure' }, 'Create a Treasure token.'); renderAll(); });
+    askButton('Cancel', '', finish);
+  });
+}
+function copyAsToken(zone, uid) {
+  const c = state[zone].find(x => x.uid === uid);
+  if (!c) return;
+  closeModal('inspect-modal');
+  const { uid: _, stack, temp, luck, used, opening, pained, ...data } = c;
+  addTokens(data, 1);
+}
+
+/* Every deck you load is kept on this device under its commander's name */
+const savedDecks = () => { try { return JSON.parse(stored('deckchecker_decks')) || {}; } catch { return {}; } };
+function saveDeck(name, list) { stored('deckchecker_decks', JSON.stringify({ ...savedDecks(), [name]: list })); }
+function showDecks() {
+  const decks = savedDecks(), box = $('saved-decks');
+  box.innerHTML = Object.keys(decks).length ? '<div class="loop-title">My decks (tap to load)</div>' : '';
+  Object.entries(decks).forEach(([name, list]) => {
+    const row = document.createElement('div');
+    row.className = 'deck-row';
+    row.innerHTML = `<button class="gold">${esc(name)}</button><button class="danger">✕</button>`;
+    row.firstChild.onclick = () => { $('deck-textarea').value = list; importFromText(); };
+    row.lastChild.onclick = () => { const all = savedDecks(); delete all[name]; stored('deckchecker_decks', JSON.stringify(all)); showDecks(); };
+    box.appendChild(row);
+  });
+}
+function clearPool() { forgetFloated(); state.pool = []; state.infinite = false; renderAll(); }
+
+/* ───────── Table settings, life display, sound, motion, combo bar ───────── */
+const prefs = { card: 84, me: 1, opp: {}, hideSide: false, rate: 0.95, pitch: 1, volume: 0.5 };
+function applyPrefs() {
+  prefs.card = Math.min(168, Math.max(60, prefs.card));
+  document.documentElement.style.setProperty('--card', prefs.card + 'px');
+  $('life-box').style.setProperty('--me', prefs.me);
+  document.body.classList.toggle('hide-side', prefs.hideSide);
+}
+function setPref(key, value) { prefs[key] = value; stored('deckchecker_prefs', JSON.stringify(prefs)); applyPrefs(); renderAll(); }
+function openTable() {
+  const body = $('table-body');
+  body.innerHTML = '';
+  const slider = (label, value, min, max, step, show, set) => {
+    const row = document.createElement('label');
+    row.className = 'slider-row';
+    row.innerHTML = `<span>${esc(label)}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${value}"><output>${show(value)}</output>`;
+    row.querySelector('input').oninput = e => { const v = +e.target.value; row.querySelector('output').textContent = show(v); set(v); };
+    body.appendChild(row);
+  };
+  const pct = v => Math.round(v * 100) + '%';
+  slider('Card size', prefs.card, 60, 168, 4, v => `${v}×${Math.round(v * 117 / 84)}`, v => setPref('card', v));
+  slider('My life size', prefs.me, 0.7, 2.6, 0.1, pct, v => setPref('me', v));
+  state.opponents.forEach(o => slider(`${o.name} size`, prefs.opp[o.id] || 1, 0.7, 2.2, 0.1, pct, v => setPref('opp', { ...prefs.opp, [o.id]: v })));
+  slider('Voice speed', prefs.rate, 0.6, 1.5, 0.05, pct, v => setPref('rate', v));
+  slider('Voice pitch', prefs.pitch, 0.7, 1.3, 0.05, pct, v => setPref('pitch', v));
+  slider('Table sounds', prefs.volume, 0, 1, 0.1, v => v ? pct(v) : 'Off', v => { setPref('volume', v); sound('place'); });
+  const panel = document.createElement('button');
+  panel.className = 'big'; panel.textContent = 'Narrow / wide side panel'; panel.onclick = togglePanel;
+  body.appendChild(panel);
+  [['Deal damage', directDamage], ['Check deck legality', openDeckCheck], ['Save app as file', downloadSelf]].forEach(([label, run]) => {
+    const b = document.createElement('button');
+    b.className = 'big'; b.textContent = label; b.onclick = () => { closeModal('table-modal'); run(); };
+    body.appendChild(b);
+  });
+  openModal('table-modal');
+}
+
+/* Soft card-handling sounds, made on the device */
+let audio = null;
+window.addEventListener('pointerdown', () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} });
+function noise(at, length, freq, gain) {
+  const buffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate), data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+  const src = audio.createBufferSource(), filter = audio.createBiquadFilter(), amp = audio.createGain();
+  src.buffer = buffer; filter.type = 'bandpass'; filter.frequency.value = freq; filter.Q.value = 0.8;
+  amp.gain.value = gain * prefs.volume;
+  src.connect(filter).connect(amp).connect(audio.destination);
+  src.start(audio.currentTime + at);
+}
+function sound(kind) {
+  if (!audio || !prefs.volume) return;
+  if (kind === 'draw') noise(0, 0.14, 3200, 0.5);
+  if (kind === 'place') { noise(0, 0.07, 900, 0.9); noise(0.01, 0.1, 220, 0.8); }
+  if (kind === 'tap') noise(0, 0.05, 1800, 0.45);
+  if (kind === 'shuffle') for (let i = 0; i < 9; i++) noise(i * 0.045, 0.05, 2400 + i * 90, 0.35);
+  if (kind === 'hurt') noise(0, 0.22, 130, 1.4);
+}
+
+/* Compare the table before and after a redraw: move, turn and sound only what changed */
+let lastLife = null;
+function snapshot() {
+  const map = new Map();
+  document.querySelectorAll('#battlefield-flow .card-unit, #lands-flow .card-unit, #hand-flow .card-unit')
+    .forEach(el => map.set(el.dataset.uid, { zone: el.closest('[id$="-flow"]').id, tapped: el.classList.contains('tapped') }));
+  return map;
+}
+function feedback(before) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let heard = '';
+  document.querySelectorAll('#battlefield-flow .card-unit, #lands-flow .card-unit, #hand-flow .card-unit').forEach(el => {
+    const was = before.get(el.dataset.uid), zone = el.closest('[id$="-flow"]').id, tapped = el.classList.contains('tapped');
+    if (!was || was.zone !== zone) {
+      heard = zone === 'hand-flow' ? heard || 'draw' : 'place';
+      if (!calm) el.animate([{ opacity: 0, translate: '0 -18px', scale: '1.08' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 220, easing: 'ease-out' });
+    } else if (was.tapped !== tapped && !el.closest('.stack')) {
+      heard ||= 'tap';
+      if (!calm) el.animate([{ transform: `rotate(${tapped ? 0 : 90}deg)` }, { transform: `rotate(${tapped ? 90 : 0}deg)` }], { duration: 180, easing: 'ease-out' });
+    }
+  });
+  const now = new Map([['me', state.life], ...state.opponents.map(o => [o.id, o.life])]);
+  if (lastLife) now.forEach((life, id) => {
+    const delta = life - (lastLife.get(id) ?? life);
+    if (!delta) return;
+    if (delta < 0) heard = 'hurt';
+    if (prefs.hideSide) return;
+    const at = id === 'me' ? $('my-life') : $('opp-list').children[state.opponents.findIndex(o => o.id === id)];
+    if (!at) return;
+    const box = at.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'life-float';
+    f.textContent = (delta > 0 ? '+' : '') + delta;
+    f.style.cssText = `left:${box.left + box.width / 2 - 14}px;top:${box.top}px;color:${delta > 0 ? '#4ade80' : '#f87171'}`;
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1400);
+  });
+  lastLife = now;
+  if (heard) sound(heard);
+}
+
+/* Combos the simulator knows, shown as soon as all pieces are on the table */
+const COMBOS = [
+  ['Basalt Monolith', 'Rings of Brighthearth', 'infinite colorless'],
+  ['Grim Monolith', 'Power Artifact', 'infinite colorless'],
+  ['Basalt Monolith', 'Power Artifact', 'infinite colorless'],
+  ['Grim Monolith', 'Zirda, the Dawnwaker', 'infinite colorless'],
+  ['Basalt Monolith', 'Zirda, the Dawnwaker', 'infinite colorless'],
+  ['Grim Monolith', 'Rings of Brighthearth', 'not infinite alone']
+];
+function renderCombos() {
+  const bar = $('combo-bar'), table = [...state.battlefield, ...state.lands];
+  bar.innerHTML = '';
+  COMBOS.forEach(([one, two, result]) => {
+    const pieces = [one, two].map(n => table.find(c => c.name === n && !c.animated));
+    if (!pieces[0] || !pieces[1]) return;
+    const b = document.createElement('button');
+    b.className = result.startsWith('infinite') ? 'gold' : '';
+    b.innerHTML = pieces.map(c => c.image ? `<img src="${esc(c.image)}" alt="">` : '').join('') + `<span>✦ ${esc(one.split(',')[0])} + ${esc(two.split(',')[0])}: ${result}</span>`;
+    b.onclick = () => startCombo(pieces);
+    bar.appendChild(b);
+  });
+}
+function startCombo(pieces) {
+  const [rock, other] = pieces;
+  [rock, other].forEach(c => delete c.stack);
+  rock.stack = other.stack = 's' + rock.uid;
+  const zone = zoneOf(rock.uid), from = zoneOf(other.uid);
+  state[from].splice(state[from].indexOf(other), 1);
+  state[zone].splice(state[zone].indexOf(rock) + 1, 0, other);
+  renderAll();
+  openCombo(rock.stack);
+}
+</script>
+</body>
+</html>
